@@ -74,8 +74,23 @@ make dev       # FastAPI with reload on http://localhost:8000
 Other targets: `make test`, `make lint`, `make typecheck`, `make db-down`.
 Copy `backend/.env.example` to `backend/.env` and adjust as needed.
 
+Once the server is up, `GET /health` reports liveness and the running
+version, and the interactive API docs are at `http://localhost:8000/docs`.
+
 Conventions for repo layout, code style, API shape, and quality gates live in
 [CONTRIBUTING.md](./CONTRIBUTING.md) — every change must conform to it.
+
+## API
+
+Local base URL: `http://localhost:8000`.
+
+- `GET /health` — unversioned liveness probe (`{"status": "ok", "version": "0.1.0"}`);
+  no authentication or database access.
+- Domain endpoints live under `/api/v1` (added in later tasks).
+- Swagger UI: `/docs`. OpenAPI spec: `/openapi.json` — the contract the
+  frontend and MCP server are built against.
+- Errors are always serialized as `{"code": "...", "message": "...", "details": ...}`
+  with kebab-case `code` values (404, 422, and 500 are handled today).
 
 ## Notes
 

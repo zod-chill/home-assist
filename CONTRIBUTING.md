@@ -51,7 +51,8 @@ Rules:
 
 ## 3. API conventions
 
-- REST, versioned: all endpoints live under `/api/v1/{resource}`.
+- REST, versioned: all endpoints live under `/api/v1/{resource}`, except the
+  unversioned liveness probe `GET /health`, which is mounted at the root.
 - Path segments and resource names: `kebab-case`.
 - Request/response bodies: JSON.
 - Errors are always serialized as:
