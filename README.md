@@ -1,0 +1,86 @@
+# Home Assist — style directions
+
+Design exploration for **home-assist**, the shared household app for Jared & Jordan:
+shared calendar, grocery list, recipe storage (including the future
+"paste a link → summarize → save → add ingredients to the list" flow), and
+push-notification settings.
+
+## Preview the mockups
+
+No build step — open the HTML files directly in a browser:
+
+- `designs/conservatory.html`
+- `designs/kiln.html`
+- `designs/timber.html`
+
+Each page renders the real screens (this week + agenda, groceries, recipes,
+notifications) in one of the three themes. The **Daylight / Lamplight** button
+in the top bar toggles dark mode (persisted in `localStorage` under
+`ha-<theme>-mode`). Dark mode is warm brown in all three themes — never black.
+
+The demo data is set in Christmas week, Dec 20–26 2026 (today = Tue Dec 22),
+so the calendar, grocery notes, and recipes all tell the same story.
+
+## The three directions
+
+| | **Conservatory** | **Kiln** | **Timber** |
+|---|---|---|---|
+| Mood | botanical, quiet, grown | handmade, tactile, a little loud | woodshop after sunset |
+| Jewel tones | emerald `#1f7a55` + topaz `#d99a26` | ruby `#ac2f2c` + emerald `#2c7a5b` | topaz `#a5731c` + jade `#2f6f68` |
+| Type | Fraunces / Work Sans | Bricolage Grotesque / Figtree | Bitter / Spline Sans |
+| Signature | thin rules, soft shadows, warm paper | 2px ink borders, hard offset shadows | amber "lantern" glow in dark mode |
+| Light / dark | paper `#F5F0E2` / espresso `#2A211A` | linen `#F6EFE6` / cocoa `#2C211C` | parchment `#F4EBD9` / roasted `#261C12` |
+
+Person colors follow each theme's jewels (Jared = primary jewel, Jordan =
+secondary) so both people stay legible in every direction.
+
+## How this plugs into React
+
+The theme files in `themes/` are the **single source of truth**. `designs/demo.css`
+holds only the preview layout geometry (sidebar, grids, calendar) and is not
+shipped with the app.
+
+When the Vite + React scaffold is ready:
+
+1. Copy the chosen `themes/<name>.css` into `src/styles/themes/`.
+2. `import "./styles/themes/<name>.css"` in the entry point.
+3. Build components with the shared class names that every theme file defines
+   (`.card`, `.btn`, `.chip`, `.cal-day`, `.shop-item`, `.recipe-card`,
+   `.notif-row`, …). Same markup, any theme.
+4. Dark mode: `document.documentElement.dataset.mode = "light" | "dark"` —
+   each file carries a `[data-mode="dark"]` token block, so the whole page
+   re-colors from one attribute.
+
+Every theme file exposes the same tokens (`--bg`, `--surface`, `--ink`,
+`--primary`, `--accent`, `--jared`, `--jordan`, `--radius-card`,
+`--font-display`, `--font-body`, …) and the same component classes, so
+switching themes is a CSS import swap.
+
+## Development
+
+Prerequisites:
+
+- [Docker](https://docs.docker.com/get-docker/) (with the compose plugin)
+- [uv](https://docs.astral.sh/uv/) for Python environment management
+
+Quick start:
+
+```bash
+make install   # uv sync in backend/
+make db-up     # Postgres 16 in Docker (healthchecked)
+make dev       # FastAPI with reload on http://localhost:8000
+```
+
+Other targets: `make test`, `make lint`, `make typecheck`, `make db-down`.
+Copy `backend/.env.example` to `backend/.env` and adjust as needed.
+
+Conventions for repo layout, code style, API shape, and quality gates live in
+[CONTRIBUTING.md](./CONTRIBUTING.md) — every change must conform to it.
+
+## Notes
+
+- All colors are warm — no pure black or pure white anywhere.
+- Fonts load from Google Fonts in the mockups; bundle them locally for the app.
+- The mode-toggle button, brand mark, and spec footer at the bottom of each
+  page are demo chrome — the footer's swatch values are read from the same
+  tokens the app would use, so they stay honest.

@@ -1,0 +1,17 @@
+Okay I want to develop a plan for the home assistant that will go over the implementation for some of the features that I would like to implement. These plans should come in the form of markdowns that will be used to drive sub agents, so keep each markdown scoped cleanly as complete tasks.
+
+We should have a contribution guide that dictates the correct way to contribute code to the repo, so things like: 1. file naming conventions, method naming conventions, docstrings, file storage locations, general best practices.
+
+We will need a backend python fastapi, that will serve to: 1. get data to the frontend 2. Drive an mcp server. We will be taking an API first approach to development, so keep this in mind
+
+Swagger docs or something similar for all api methods
+
+A Postgres database which will hold all data for the features
+
+A react frontend, that will use the timber.html style.
+
+A cron type mechanism that will process the notifications that will live in Postgres
+
+As a starting point, lets build out the notification feature. At a high level, a user should be able to come in and give a notification a title, a time, whether or not it's recurring or not, a description which will feed into the notification, and a target recipient(s) which must be valid phone numbers. When a user creates a notification, then a record will be loaded into postgres, the event will be added to the calendar on the day(s) that it's supposed to go out, and a background process will poll the events table to determine when to send the notification. We will need to research the lowest cost option for sms notifications, as well as determine how to go about procuring a phone number/api key.
+
+Take these into account, and break them down into bite sized tasks and order them by priority. 
