@@ -127,7 +127,9 @@ Local base URL: `http://localhost:8000`.
 All business logic lives in `backend/app/services/notifications.py`; the
 routes in `backend/app/api/v1/notifications.py` are thin (request/response
 validation, status codes, OpenAPI examples) so the MCP server (task 11) can
-reuse the service unchanged.
+reuse the service unchanged. SMS sending is separate: `get_sms_sender()` in
+`backend/app/services/sms.py` returns the sender selected by `SMS_PROVIDER`
+— Twilio, or a `fake` in-memory sender for tests.
 
 Schedule validation (on create and update):
 
