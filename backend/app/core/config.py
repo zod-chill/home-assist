@@ -11,6 +11,7 @@ DEFAULT_SMS_PROVIDER = "fake"
 DEFAULT_SMS_FROM = ""
 DEFAULT_TWILIO_ACCOUNT_SID = ""
 DEFAULT_TWILIO_AUTH_TOKEN = ""
+DEFAULT_WORKER_POLL_SECONDS = 30
 
 
 class Settings(BaseSettings):
@@ -35,6 +36,7 @@ class Settings(BaseSettings):
     sms_from: str = DEFAULT_SMS_FROM
     twilio_account_sid: str = DEFAULT_TWILIO_ACCOUNT_SID
     twilio_auth_token: str = DEFAULT_TWILIO_AUTH_TOKEN
+    worker_poll_seconds: int = DEFAULT_WORKER_POLL_SECONDS
 
 
 @lru_cache
