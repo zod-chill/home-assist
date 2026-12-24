@@ -1,0 +1,11 @@
+# 1. Create the TUN device (one-time, needs root)
+sudo mkdir -p /dev/net && sudo mknod /dev/net/tun c 10 200 && sudo chmod 666 /dev/net/tun
+
+# 2. Finish the rootless Docker install (idempotent — creates the missing startup script)
+curl -fsSL https://get.docker.com/rootless | sh
+
+# 3. Start the daemon in the background
+~/.local/bin/dockerd-rootless.sh &
+
+# 4. Sanity check
+docker ps
