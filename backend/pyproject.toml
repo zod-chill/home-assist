@@ -12,6 +12,7 @@ dependencies = [
     "pydantic>=2",
     "pydantic-settings>=2",
     "phonenumbers>=8.13",
+    "twilio>=9",
 ]
 
 [dependency-groups]
@@ -40,4 +41,8 @@ warn_redundant_casts = true
 
 [[tool.mypy.overrides]]
 module = "phonenumbers"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "twilio.*"
 ignore_missing_imports = true

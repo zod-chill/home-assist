@@ -7,6 +7,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 DEFAULT_DATABASE_URL = "postgresql+psycopg://home_assist:home_assist@localhost:5432/home_assist"
 DEFAULT_CORS_ORIGINS = ["http://localhost:5173"]
 DEFAULT_APP_VERSION = "0.1.0"
+DEFAULT_SMS_PROVIDER = "fake"
+DEFAULT_SMS_FROM = ""
+DEFAULT_TWILIO_ACCOUNT_SID = ""
+DEFAULT_TWILIO_AUTH_TOKEN = ""
 
 
 class Settings(BaseSettings):
@@ -15,6 +19,11 @@ class Settings(BaseSettings):
     Values are read from environment variables (or a local ``.env`` file)
     and can be overridden per deployment. ``cors_origins`` is a JSON list
     when set via the environment, e.g. ``'["http://localhost:5173"]'``.
+
+    The SMS settings (``sms_provider``, ``sms_from``, ``twilio_account_sid``,
+    ``twilio_auth_token``) all default so the app boots with zero external
+    credentials; only sending fails. See
+    ``docs/01-sms-provider-decision.md`` for the provider choice.
     """
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
@@ -22,6 +31,10 @@ class Settings(BaseSettings):
     database_url: str = DEFAULT_DATABASE_URL
     cors_origins: list[str] = DEFAULT_CORS_ORIGINS
     app_version: str = DEFAULT_APP_VERSION
+    sms_provider: str = DEFAULT_SMS_PROVIDER
+    sms_from: str = DEFAULT_SMS_FROM
+    twilio_account_sid: str = DEFAULT_TWILIO_ACCOUNT_SID
+    twilio_auth_token: str = DEFAULT_TWILIO_AUTH_TOKEN
 
 
 @lru_cache
