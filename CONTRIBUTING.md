@@ -65,6 +65,15 @@ Rules:
   with an appropriate HTTP status.
 - **Every endpoint ships OpenAPI examples** (request and response) so the
   spec is a usable contract for the frontend and MCP server.
+- Domain routers live in `backend/app/api/v1/<resource>.py` and are
+  registered on `api_router` in `backend/app/api/v1/__init__.py`; the
+  unversioned health probe stays mounted at the root.
+- Services raise typed errors from a `*ServiceError` base class carrying
+  `status_code`, `code`, `message`, and `details` (e.g.
+  `app.services.notifications.NotificationServiceError`). Routes catch the
+  base class and serialize it into the standard error body via
+  `app.api.errors.error_response` — routes never build error bodies by
+  hand.
 
 ## 4. Frontend conventions
 

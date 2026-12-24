@@ -93,11 +93,55 @@ Local base URL: `http://localhost:8000`.
 
 - `GET /health` — unversioned liveness probe (`{"status": "ok", "version": "0.1.0"}`);
   no authentication or database access.
-- Domain endpoints live under `/api/v1` (added in later tasks).
+- Domain endpoints live under `/api/v1`:
+  - `POST /api/v1/notifications` — create a notification with its recipients.
+    The `201` response includes `occurrence_count`, how many pending events
+    the schedule expansion queued.
+  - `GET /api/v1/notifications?status=upcoming|past` — list notifications.
+    `upcoming` (default) has at least one pending event in the future;
+    `past` is everything else.
+  - `GET /api/v1/notifications/{id}` — one notification, with its recipients
+    and next pending occurrences.
+  - `PATCH /api/v1/notifications/{id}` — partial update. Changing
+    `scheduled_at`, `recurrence`, `end_date`, or `recipients` regenerates the
+    future pending events; sent and failed events are kept.
+  - `DELETE /api/v1/notifications/{id}` — delete a notification and its
+    future pending events (`204`); sent and failed events are kept as
+    calendar history.
+  - `GET /api/v1/calendar?start&end` — events starting within the inclusive
+    `[start, end]` day range (ISO dates, `YYYY-MM-DD`). Notification events
+    carry the accent color of the person who created their source
+    notification.
+  - `GET /api/v1/people` — household people with their accent colors,
+    ordered by name.
 - Swagger UI: `/docs`. OpenAPI spec: `/openapi.json` — the contract the
   frontend and MCP server are built against.
 - Errors are always serialized as `{"code": "...", "message": "...", "details": ...}`
   with kebab-case `code` values (404, 422, and 500 are handled today).
+
+### Notifications & calendar
+
+All business logic lives in `backend/app/services/notifications.py`; the
+routes in `backend/app/api/v1/notifications.py` are thin (request/response
+validation, status codes, OpenAPI examples) so the MCP server (task 11) can
+reuse the service unchanged.
+
+Schedule validation (on create and update):
+
+- `description` is required and becomes the SMS body.
+- `recipients` must be non-empty; each number is validated with
+  `phonenumbers` and canonicalized to E.164.
+- `scheduled_at` must be in the future on create.
+- `end_date` is required when `recurrence` is not `none`, and must be on or
+  after the `scheduled_at` date.
+
+Occurrence expansion (`expand_occurrences`): `none` yields a single
+occurrence at `scheduled_at`; recurring schedules expand daily, weekly, or
+monthly until `end_date` (inclusive) or 90 days past `scheduled_at`,
+whichever comes sooner. Monthly recurrences keep the anchor's time of day
+and clamp to the last day of shorter months (Jan 31 → Feb 28/29). Expansion
+runs at create/update time, and the pending events are stored in
+`calendar_event` — the worker's delivery queue.
 
 ## Database
 
