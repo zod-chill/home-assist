@@ -12,19 +12,20 @@ from pathlib import Path
 
 import psycopg
 import pytest
+from alembic.config import Config
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
 from sqlalchemy.engine import Connection, Engine, make_url
 from sqlalchemy.orm import Session, sessionmaker
-from sqlalchemy import create_engine
 
 from alembic import command
-from alembic.config import Config
-
 from app.core.config import get_settings
 from app.main import create_app
 
 TEST_DATABASE_NAME = "test_home_assist"
-TEST_DATABASE_URL = f"postgresql+psycopg://home_assist:home_assist@localhost:5432/{TEST_DATABASE_NAME}"
+TEST_DATABASE_URL = (
+    f"postgresql+psycopg://home_assist:home_assist@localhost:5432/{TEST_DATABASE_NAME}"
+)
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 
 
@@ -73,9 +74,7 @@ def migrated_test_database(test_database_url: str) -> Iterator[None]:
 
 
 @pytest.fixture()
-def db_session(
-    migrated_test_database: None, test_database_url: str
-) -> Iterator[Session]:
+def db_session(migrated_test_database: None, test_database_url: str) -> Iterator[Session]:
     """Yield a database session that rolls back after each test.
 
     Each test runs inside a single transaction that is rolled back on

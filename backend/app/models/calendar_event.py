@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from app.models.notification import Notification
 
 
-class CalendarEventKind(str, enum.Enum):
+class CalendarEventKind(enum.StrEnum):
     """Origin of a calendar event.
 
     Attributes:
@@ -30,7 +30,7 @@ class CalendarEventKind(str, enum.Enum):
     PERSONAL = "personal"
 
 
-class CalendarEventStatus(str, enum.Enum):
+class CalendarEventStatus(enum.StrEnum):
     """Delivery status of a calendar event (the worker's queue contract).
 
     Attributes:
@@ -65,7 +65,11 @@ class CalendarEvent(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     kind: Mapped[CalendarEventKind] = mapped_column(
-        Enum(CalendarEventKind, name="calendar_event_kind", values_callable=lambda e: [m.value for m in e]),
+        Enum(
+            CalendarEventKind,
+            name="calendar_event_kind",
+            values_callable=lambda e: [m.value for m in e],
+        ),
         nullable=False,
     )
     title: Mapped[str] = mapped_column(String, nullable=False)

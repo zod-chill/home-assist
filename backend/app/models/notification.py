@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from app.models.notification_recipient import NotificationRecipient
 
 
-class Recurrence(str, enum.Enum):
+class Recurrence(enum.StrEnum):
     """Recurrence rule applied to a notification's schedule.
 
     Attributes:
@@ -60,9 +60,7 @@ class Notification(Base):
         default=Recurrence.NONE,
     )
     end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
-    created_by: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("person.id"), nullable=True
-    )
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("person.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

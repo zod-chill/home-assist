@@ -10,12 +10,17 @@ Usage (from ``backend/``):
     uv run python scripts/seed_people.py
 """
 
-from alembic import command
-from alembic.config import Config
+import sys
+from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from alembic.config import Config
+from sqlalchemy import select
+
+from alembic import command
 from app.core.db import SessionLocal
 from app.models.person import Person
-from sqlalchemy import select
 
 # (name, color) — person accent colors from themes/timber.css.
 SEED_PEOPLE: list[tuple[str, str]] = [
