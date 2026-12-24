@@ -74,6 +74,13 @@ make dev       # FastAPI with reload on http://localhost:8000
 Other targets: `make test`, `make lint`, `make typecheck`, `make db-down`.
 Copy `backend/.env.example` to `backend/.env` and adjust as needed.
 
+The API does not create tables at startup — the schema is applied by Alembic
+migrations. After `make db-up`, run from `backend/`:
+
+```bash
+uv run alembic upgrade head   # apply pending migrations
+```
+
 Once the server is up, `GET /health` reports liveness and the running
 version, and the interactive API docs are at `http://localhost:8000/docs`.
 
@@ -91,6 +98,65 @@ Local base URL: `http://localhost:8000`.
   frontend and MCP server are built against.
 - Errors are always serialized as `{"code": "...", "message": "...", "details": ...}`
   with kebab-case `code` values (404, 422, and 500 are handled today).
+
+## Database
+
+Postgres 16 runs in Docker via `docker-compose.yml` (`make db-up` /
+`make db-down`): database `home_assist`, user `home_assist`, port 5432. The
+connection string comes from `DATABASE_URL` in `backend/.env`.
+
+### Migrations
+
+Schema changes ship as Alembic migrations in `backend/alembic/versions/`
+(baseline: `8710fa1be010`). Run them from `backend/`:
+
+```bash
+uv run alembic upgrade head        # apply pending migrations
+uv run alembic downgrade -1        # step one revision back
+uv run alembic revision --autogenerate -m "..."   # draft from model changes
+```
+
+Alembic is wired to the application declarative metadata (`Base.metadata`)
+and `Settings.database_url`, so migrations always target the same database
+the API uses.
+
+### Seed data
+
+`backend/scripts/seed_people.py` upserts the two household people — Jared
+(`#9c6b15`) and Jordan (`#2f6f68`), the Timber theme person colors. It is
+idempotent (matched by name, never duplicates) and applies pending
+migrations first. From `backend/`:
+
+```bash
+uv run python scripts/seed_people.py
+```
+
+### Schema
+
+- **person** — a household member. `id` UUID PK · `name` (unique) · `color`
+  (theme hex) · `is_active` bool · `created_at`.
+- **notification** — a scheduled household reminder. `id` UUID PK · `title`
+  · `description` (feeds the SMS body) · `scheduled_at` · `recurrence`
+  enum `none|daily|weekly|monthly` (default `none`) · `end_date`
+  (inclusive bound for recurring ones) · `created_by` → person · `created_at`.
+- **notification_recipient** — one recipient phone number per notification.
+  `id` UUID PK · `notification_id` → notification (deleted with it, cascade)
+  · `phone_e164`. Unique on (`notification_id`, `phone_e164`) — the same
+  number never receives the same notification twice.
+- **calendar_event** — one row per scheduled occurrence, the worker's
+  delivery queue. `id` UUID PK · `kind` enum `notification|personal` ·
+  `title` · `description` · `starts_at` · `ends_at` · `notification_id` →
+  notification (deleted with it, cascade; nullable for personal events) ·
+  `status` enum `pending|sent|failed` (default `pending`) · `sent_at` ·
+  `error`. Indexed on (`status`, `starts_at`) — the worker's poll path.
+
+### Tests
+
+`make test` runs the backend suite against a dedicated `test_home_assist`
+database: the fixtures create it for the session, apply the Alembic
+baseline to it, and roll back each test's transaction, so tests never see
+each other's data. This needs a running Postgres (`make db-up`) but not the
+application database.
 
 ## Notes
 
