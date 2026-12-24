@@ -24,7 +24,7 @@ commit.
 | `frontend/src/lib/` | Non-UI code (API client, hooks, utilities) |
 | `frontend/src/styles/` | Theme CSS files (Timber is the design source) |
 | `plans/` | Implementation plans, `NN-name.md` (3-digit zero-padded) |
-| `docs/` | Decision docs, `NN-topic-decision.md` |
+| `docs/` | Decision docs and setup guides, `NN-topic-*.md` |
 | `themes/` | Design sources (conservatory.css, kiln.css, timber.css) |
 | `designs/` | HTML mockups — **reference only**, not shipped with the app |
 

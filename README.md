@@ -72,7 +72,10 @@ make dev       # FastAPI with reload on http://localhost:8000
 ```
 
 Other targets: `make test`, `make lint`, `make typecheck`, `make db-down`.
-Copy `backend/.env.example` to `backend/.env` and adjust as needed.
+Copy `backend/.env.example` to `backend/.env` and adjust as needed. For SMS,
+that means `SMS_PROVIDER`, `SMS_FROM`, `TWILIO_ACCOUNT_SID`, and
+`TWILIO_AUTH_TOKEN` — the zero-to-credentials walkthrough is in
+[docs/01-sms-provider-setup.md](./docs/01-sms-provider-setup.md).
 
 The API does not create tables at startup — the schema is applied by Alembic
 migrations. After `make db-up`, run from `backend/`:
