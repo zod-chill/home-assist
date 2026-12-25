@@ -71,7 +71,8 @@ make db-up     # Postgres 16 in Docker (healthchecked)
 make dev       # FastAPI with reload on http://localhost:8000
 ```
 
-Other targets: `make test`, `make lint`, `make typecheck`, `make db-down`.
+Other targets: `make worker`, `make test`, `make lint`, `make typecheck`,
+`make db-down`.
 Copy `backend/.env.example` to `backend/.env` and adjust as needed. For SMS,
 that means `SMS_PROVIDER`, `SMS_FROM`, `TWILIO_ACCOUNT_SID`, and
 `TWILIO_AUTH_TOKEN` — the zero-to-credentials walkthrough is in
@@ -148,10 +149,38 @@ and clamp to the last day of shorter months (Jan 31 → Feb 28/29). Expansion
 runs at create/update time, and the pending events are stored in
 `calendar_event` — the worker's delivery queue.
 
+### Worker
+
+Delivery is a separate background process, not the API. The worker
+(`backend/app/worker.py`) polls `calendar_event` every
+`WORKER_POLL_SECONDS` (default 30, from `backend/.env`) and claims due
+`pending` events in batches of 50 via a conditional update, so two workers
+can never double-send the same event. Each claimed event is delivered by
+SMS to its recipients and then finalized: all deliveries succeed →
+`sent` with `sent_at`; any failure → `failed` with a per-recipient error
+summary. Events whose notification was deleted still deliver, from the
+event's own text. The worker shuts down gracefully on SIGTERM/SIGINT,
+finishing the in-flight batch first.
+
+Run it in the foreground for development:
+
+```bash
+make worker
+```
+
+Or as a compose service (waits for the DB to be healthy, restarts unless
+stopped). The compose service ships with `SMS_PROVIDER=fake` — override the
+SMS env vars to send for real:
+
+```bash
+docker compose up worker
+```
+
 ## Database
 
 Postgres 16 runs in Docker via `docker-compose.yml` (`make db-up` /
 `make db-down`): database `home_assist`, user `home_assist`, port 5432. The
+same file defines the `worker` service (see [Worker](#worker)). The
 connection string comes from `DATABASE_URL` in `backend/.env`.
 
 ### Migrations
