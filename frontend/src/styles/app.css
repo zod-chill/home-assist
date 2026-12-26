@@ -1,0 +1,60 @@
+/* app.css · app-shell geometry for the React app.
+   Pure geometry — every color, radius, shadow and font comes from the
+   active theme (styles/themes/timber.css). Ported from designs/demo.css,
+   which is not shipped. */
+
+html { scroll-behavior: smooth; }
+
+/* mode toggle: the icon shows the current mode */
+[data-mode="light"] .i-moon { display: none; }
+[data-mode="dark"] .i-sun { display: none; }
+
+.topbar-inner, .layout { width: 100%; max-width: 1120px; margin: 0 auto; }
+
+.topbar { position: sticky; top: 0; z-index: 10; }
+.topbar-inner {
+  display: flex; align-items: center; gap: 16px;
+}
+.topbar-spacer { flex: 1; }
+
+.layout {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  gap: 32px;
+  padding: 26px 28px 80px;
+  align-items: start;
+}
+.sidebar {
+  position: sticky;
+  top: 76px;
+  display: flex; flex-direction: column; gap: 18px;
+}
+.nav { display: flex; flex-direction: column; gap: 4px; }
+
+.content { min-width: 0; display: flex; flex-direction: column; gap: 34px; }
+
+/* section scaffolding */
+.section > .section-head { margin-bottom: 0; }
+.section-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.section-head .section-title { margin-bottom: 0; }
+.section-head .section-sub { margin-bottom: 0; }
+.section-body { margin-top: 14px; }
+.stack > * + * { margin-top: 16px; }
+
+/* two-column grids */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+
+/* avatar fallback for people whose accent has no named variant;
+   the theme's .avatar.jared / .avatar.jordan (higher specificity) win */
+.avatar { background: var(--primary); }
+
+/* small screens */
+@media (max-width: 940px) {
+  .layout { grid-template-columns: 1fr; gap: 22px; }
+  .sidebar { position: static; flex-direction: column; }
+  .nav { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+  .nav a { padding: 8px 13px; }
+}
+@media (max-width: 720px) {
+  .grid-2 { grid-template-columns: 1fr; }
+}

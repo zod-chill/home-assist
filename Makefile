@@ -1,4 +1,4 @@
-.PHONY: db-up db-down install dev worker test lint typecheck
+.PHONY: db-up db-down install dev worker test lint typecheck frontend-dev
 
 db-up: ## Start Postgres in Docker and wait until it is healthy
 	docker compose up -d db
@@ -12,6 +12,9 @@ install: ## Install backend dependencies (uv sync)
 
 dev: ## Run the API with reload on :8000
 	cd backend && uv run uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+
+frontend-dev: ## Run the React dev server (Vite, proxies /api → :8000)
+	cd frontend && npm run dev
 
 worker: ## Run the notification worker (polls and delivers due events)
 	cd backend && uv run python -m app.worker

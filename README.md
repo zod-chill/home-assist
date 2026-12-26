@@ -239,7 +239,7 @@ application database.
 ## Notes
 
 - All colors are warm — no pure black or pure white anywhere.
-- Fonts load from Google Fonts in the mockups; bundle them locally for the app.
+- Fonts: the frontend loads Bitter (display) + Spline Sans (body) from Google Fonts via a `<link>` in `frontend/index.html` — not bundled locally.
 - The mode-toggle button, brand mark, and spec footer at the bottom of each
   page are demo chrome — the footer's swatch values are read from the same
   tokens the app would use, so they stay honest.
