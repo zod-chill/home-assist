@@ -103,8 +103,8 @@ The Vite dev server proxies `/api` to `http://localhost:8000`
 degrades gracefully when the API is down (the sidebar falls back to static
 people).
 
-Other targets: `make worker`, `make test`, `make lint`, `make typecheck`,
-`make db-down`.
+Other targets: `make worker`, `make mcp`, `make test`, `make lint`,
+`make typecheck`, `make db-down`.
 Copy `backend/.env.example` to `backend/.env` and adjust as needed. For SMS,
 that means `SMS_PROVIDER`, `SMS_FROM`, `TWILIO_ACCOUNT_SID`, and
 `TWILIO_AUTH_TOKEN` — the zero-to-credentials walkthrough is in
@@ -159,8 +159,8 @@ Local base URL: `http://localhost:8000`.
 
 All business logic lives in `backend/app/services/notifications.py`; the
 routes in `backend/app/api/v1/notifications.py` are thin (request/response
-validation, status codes, OpenAPI examples) so the MCP server (task 11) can
-reuse the service unchanged. SMS sending is separate: `get_sms_sender()` in
+validation, status codes, OpenAPI examples) so the MCP server can reuse the
+service unchanged. SMS sending is separate: `get_sms_sender()` in
 `backend/app/services/sms.py` returns the sender selected by `SMS_PROVIDER`
 — Twilio, or a `fake` in-memory sender for tests.
 
@@ -207,6 +207,26 @@ SMS env vars to send for real:
 ```bash
 docker compose up worker
 ```
+
+### MCP server
+
+The service layer is also exposed to MCP clients (OpenCode, Claude
+Desktop, …) over stdio: `backend/app/mcp_server.py` is a thin FastMCP
+wrapper (official `mcp` Python SDK) over the same services, so behavior,
+validation, and errors match the HTTP API exactly. The tools are
+`list_people`, `list_notifications`, `create_notification`,
+`update_notification`, `delete_notification`, `list_calendar_events`, and
+`send_test_sms`.
+
+Run it in the foreground for development:
+
+```bash
+make mcp
+```
+
+Client registration (OpenCode / Claude Desktop config, env vars, and a
+manual verification checklist) is in
+[docs/02-mcp-setup.md](./docs/02-mcp-setup.md).
 
 ## Database
 
