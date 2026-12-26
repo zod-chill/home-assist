@@ -40,16 +40,17 @@ The theme files in `themes/` are the **single source of truth**. `designs/demo.c
 holds only the preview layout geometry (sidebar, grids, calendar) and is not
 shipped with the app.
 
-When the Vite + React scaffold is ready:
+`frontend/` is the Vite + React 18 + TypeScript app. Timber is the theme:
+`themes/timber.css` is copied to `frontend/src/styles/themes/timber.css` and
+imported in `src/main.tsx`, alongside `src/styles/app.css`, which holds the
+app-shell geometry ported from `designs/demo.css`. Components use the shared
+class names that every theme file defines (`.card`, `.btn`, `.chip`, `.cal-day`,
+`.shop-item`, `.recipe-card`, `.notif-row`, …) — same markup, any theme, and
+switching themes is a CSS import swap.
 
-1. Copy the chosen `themes/<name>.css` into `src/styles/themes/`.
-2. `import "./styles/themes/<name>.css"` in the entry point.
-3. Build components with the shared class names that every theme file defines
-   (`.card`, `.btn`, `.chip`, `.cal-day`, `.shop-item`, `.recipe-card`,
-   `.notif-row`, …). Same markup, any theme.
-4. Dark mode: `document.documentElement.dataset.mode = "light" | "dark"` —
-   each file carries a `[data-mode="dark"]` token block, so the whole page
-   re-colors from one attribute.
+Dark mode: `document.documentElement.dataset.mode = "light" | "dark"` — each
+theme file carries a `[data-mode="dark"]` token block, so the whole page
+re-colors from one attribute.
 
 Every theme file exposes the same tokens (`--bg`, `--surface`, `--ink`,
 `--primary`, `--accent`, `--jared`, `--jordan`, `--radius-card`,
@@ -62,14 +63,22 @@ Prerequisites:
 
 - [Docker](https://docs.docker.com/get-docker/) (with the compose plugin)
 - [uv](https://docs.astral.sh/uv/) for Python environment management
+- Node.js for the frontend (`frontend/`). If node is not on your `PATH`:
+  `export PATH="$HOME/.local/nodejs/bin:$PATH"`.
 
 Quick start:
 
 ```bash
-make install   # uv sync in backend/
-make db-up     # Postgres 16 in Docker (healthchecked)
-make dev       # FastAPI with reload on http://localhost:8000
+make install       # uv sync in backend/
+make db-up         # Postgres 16 in Docker (healthchecked)
+make dev           # FastAPI with reload on http://localhost:8000
+make frontend-dev  # Vite dev server on http://localhost:5173
 ```
+
+The Vite dev server proxies `/api` to `http://localhost:8000`
+(`frontend/vite.config.ts`), so run `make dev` alongside it. The frontend
+degrades gracefully when the API is down (the sidebar falls back to static
+people).
 
 Other targets: `make worker`, `make test`, `make lint`, `make typecheck`,
 `make db-down`.

@@ -19,6 +19,7 @@ commit.
 | `backend/tests/` | pytest test suite |
 | `backend/scripts/` | One-off operational scripts (data seeding) |
 | `backend/alembic/` | Alembic migration config and versions |
+| `frontend/` | Vite + React 18 + TypeScript app (Timber theme; dev proxy `/api` → `:8000`) |
 | `frontend/src/components/` | Reusable React components |
 | `frontend/src/screens/` | Top-level screens/pages |
 | `frontend/src/lib/` | Non-UI code (API client, hooks, utilities) |
@@ -85,6 +86,8 @@ Rules:
 - Styles use **theme tokens only** (`var(--...)`); no raw hex colors in
   component files. Tokens come from the Timber theme in
   `frontend/src/styles/`.
+- `frontend/src/lib/types.ts` mirrors the backend's Pydantic schemas — keep
+  the two in sync in the same commit.
 
 ## 5. Plans & docs conventions
 
