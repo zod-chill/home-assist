@@ -1,4 +1,4 @@
-.PHONY: db-up db-down install dev worker test lint typecheck frontend-dev
+.PHONY: db-up db-down install dev worker mcp test lint typecheck frontend-dev
 
 db-up: ## Start Postgres in Docker and wait until it is healthy
 	docker compose up -d db
@@ -18,6 +18,9 @@ frontend-dev: ## Run the React dev server (Vite, proxies /api → :8000)
 
 worker: ## Run the notification worker (polls and delivers due events)
 	cd backend && uv run python -m app.worker
+
+mcp: ## Run the MCP server (stdio)
+	cd backend && uv run python -m app.mcp_server
 
 test: ## Run the backend test suite
 	cd backend && uv run pytest

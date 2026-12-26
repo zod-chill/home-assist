@@ -13,6 +13,7 @@ dependencies = [
     "pydantic-settings>=2",
     "phonenumbers>=8.13",
     "twilio>=9",
+    "mcp<2",
 ]
 
 [dependency-groups]
