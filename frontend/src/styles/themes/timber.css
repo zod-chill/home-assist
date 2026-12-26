@@ -321,6 +321,52 @@ input { font: inherit; }
 [data-mode="dark"] .cal-chip.jared,
 [data-mode="dark"] .cal-chip.jordan { color: var(--bg); }
 .cal-empty { font-size: 11px; color: var(--ink-faint); font-style: italic; }
+.cal-day.out {
+  border-style: dashed;
+  background: transparent;
+  box-shadow: none;
+}
+.cal-day.out .cal-date { color: var(--ink-faint); }
+.cal-title {
+  font-family: var(--font-display);
+  font-size: 18px; font-weight: 700;
+}
+.empty-note { color: var(--ink-soft); font-size: 13.5px; margin: 0; }
+.chip.plain { background: var(--surface-2); color: var(--ink-soft); }
+
+/* ---------- form fields ---------- */
+.field-label {
+  font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .12em;
+  color: var(--ink-faint);
+}
+.field input,
+.field select,
+.field textarea {
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  color: var(--ink);
+  padding: 9px 16px;
+  font-size: 13.5px;
+  font-family: inherit;
+}
+.field input,
+.field select { border-radius: 999px; }
+.field textarea { border-radius: 14px; resize: vertical; min-height: 74px; line-height: 1.5; }
+.field input::placeholder,
+.field textarea::placeholder { color: var(--ink-faint); }
+.field input:focus,
+.field select:focus,
+.field textarea:focus { outline: 2px solid var(--primary); outline-offset: 0; border-color: transparent; }
+.field-error { color: var(--danger); font-size: 12px; font-weight: 500; }
+.form-error {
+  background: var(--accent-tint);
+  border: 1px dashed var(--accent);
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 13px; color: var(--accent-deep);
+}
+[data-mode="dark"] .form-error { color: var(--accent); }
 
 /* ---------- agenda ---------- */
 .agenda { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
@@ -421,6 +467,12 @@ input { font: inherit; }
 .notif-row:first-of-type { padding-top: 0; }
 .notif-label { font-size: 14px; font-weight: 600; flex: 1; }
 .notif-desc { font-size: 12.5px; color: var(--ink-soft); font-weight: 400; }
+.notif-group-title {
+  font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .12em;
+  color: var(--ink-faint);
+  margin-bottom: 10px;
+}
 
 /* ---------- spec footer (demo only) ---------- */
 .spec {

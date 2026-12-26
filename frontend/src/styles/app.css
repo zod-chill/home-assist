@@ -44,6 +44,28 @@ html { scroll-behavior: smooth; }
 /* two-column grids */
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
 
+/* calendar geometry */
+.cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+.cal-nav { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.cal-nav .cal-title { flex: 1; }
+
+/* notification list rows */
+.notif-info { flex: 1; min-width: 0; }
+.notif-meta {
+  display: flex; flex-wrap: wrap; align-items: center;
+  gap: 6px 10px; margin-top: 4px;
+}
+
+/* form fields */
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field .field-error { margin: 0; }
+.form-error { margin: 0; }
+.form-error ul { margin: 6px 0 0; padding-left: 18px; }
+
 /* avatar fallback for people whose accent has no named variant;
    the theme's .avatar.jared / .avatar.jordan (higher specificity) win */
 .avatar { background: var(--primary); }
@@ -57,4 +79,8 @@ html { scroll-behavior: smooth; }
 }
 @media (max-width: 720px) {
   .grid-2 { grid-template-columns: 1fr; }
+  .cal { gap: 5px; }
+  .cal-day { min-height: 84px; border-radius: 10px; }
+  .cal-chip { font-size: 10px; padding: 3px 5px; }
+  .cal-chip .t { display: none; }
 }
