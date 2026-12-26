@@ -88,6 +88,13 @@ Rules:
   `frontend/src/styles/`.
 - `frontend/src/lib/types.ts` mirrors the backend's Pydantic schemas — keep
   the two in sync in the same commit.
+- Screens that mutate shared data stay in sync through the refresh bus in
+  `frontend/src/lib/refresh.ts`: subscribe with `subscribeRefresh`, call
+  `notifyRefresh` after a successful create/delete.
+- Client-side validation is pre-flight only — the backend re-checks
+  everything. E.164 phone checks live in `frontend/src/lib/phone.ts`;
+  pure calendar math (month grid, fetch range, day grouping) lives in
+  `frontend/src/lib/calendar.ts` and stays pure for testability.
 
 ## 5. Plans & docs conventions
 
@@ -112,7 +119,8 @@ A change is not done until:
 - **Backend:** `ruff check` passes, `ruff format --check` passes, and
   `mypy` passes.
 - **Frontend:** `tsc --noEmit` passes and `vite build` succeeds.
-- Relevant tests pass (`pytest` for backend changes).
+- Relevant tests pass (`pytest` for backend changes, `vitest` for frontend
+  changes).
 - Every new public function, class, and module has the docstring required by
   §2.
 
@@ -140,3 +148,12 @@ A change is not done until:
   dedicated `test_home_assist` database per session and roll back each
   test's transaction. Tests must not assume data from other tests or from
   the application database.
+
+Frontend:
+
+- Framework: vitest (jsdom + Testing Library), run from `frontend/`
+  (`npm test`).
+- Test files are colocated with their source as `*.test.ts(x)`.
+- Test pure logic in the `lib/` helpers and behavior in the screens, with
+  the API mocked at the module boundary (`vi.mock('../lib/api')`).
+  Component tests must not hit the network.

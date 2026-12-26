@@ -57,6 +57,29 @@ Every theme file exposes the same tokens (`--bg`, `--surface`, `--ink`,
 `--font-display`, `--font-body`, …) and the same component classes, so
 switching themes is a CSS import swap.
 
+## The app
+
+The frontend ships the two real screens, switched from the sidebar
+(Calendar is the default view; no routing library):
+
+- **Calendar** — a month grid (prev/next navigation, today highlighted)
+  fed by `GET /api/v1/calendar?start&end` for the visible month.
+  Notification events are visually distinct from personal events; empty
+  days render the mockup's `.cal-empty` treatment, and out-of-month cells
+  carry no chips, so events never leak across month boundaries.
+- **Notifications** — upcoming/past lists (title, scheduled time,
+  recurrence badge, recipient chips, description) with delete + confirm on
+  upcoming items, and a create form: title, scheduled time, recurrence
+  (none/daily/weekly/monthly), end date (required only when recurring),
+  description, and multiple E.164 phone recipients with inline errors.
+  Submit posts to `/api/v1/notifications`; API errors surface the standard
+  `message`/`details` body.
+
+The views stay in sync through a refresh bus
+(`frontend/src/lib/refresh.ts`): each screen subscribes, and successful
+creates/deletes notify the other to refetch. Frontend details live in
+[frontend/README.md](./frontend/README.md).
+
 ## Development
 
 Prerequisites:
