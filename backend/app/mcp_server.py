@@ -89,13 +89,15 @@ def create_notification(
     Returns:
         The created notification plus ``occurrence_count``.
     """
-    payload = NotificationCreate(
-        title=title,
-        description=description,
-        scheduled_at=scheduled_at,
-        recurrence=recurrence,
-        end_date=end_date,
-        recipients=recipients,
+    payload = NotificationCreate.model_validate(
+        {
+            "title": title,
+            "description": description,
+            "scheduled_at": scheduled_at,
+            "recurrence": recurrence,
+            "end_date": end_date,
+            "recipients": recipients,
+        }
     )
     session = SessionLocal()
     try:
@@ -155,7 +157,7 @@ def update_notification(
         }.items()
         if value is not None
     }
-    changes = NotificationUpdate(**provided).model_dump(exclude_unset=True)
+    changes = NotificationUpdate.model_validate(provided).model_dump(exclude_unset=True)
     session = SessionLocal()
     try:
         updated = notification_service.update_notification(session, UUID(notification_id), changes)
