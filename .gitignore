@@ -12,6 +12,7 @@ htmlcov/
 # Node
 node_modules/
 dist/
+dist-ssr/
 
 # Environment
 .env
@@ -27,5 +28,8 @@ Thumbs.db
 .vscode/
 
 # Agent state
-.opencode/
 .claude/
+.opencode/*.json.tmp/
+
+# Build output
+frontend/dist/
