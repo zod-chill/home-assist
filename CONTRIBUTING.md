@@ -23,10 +23,10 @@ commit.
 | `frontend/src/components/` | Reusable React components |
 | `frontend/src/screens/` | Top-level screens/pages |
 | `frontend/src/lib/` | Non-UI code (API client, hooks, utilities) |
-| `frontend/src/styles/` | Theme CSS files (Timber is the design source) |
+| `frontend/src/styles/` | `app.css` (app-shell geometry only), `themes/timber.css` (the active theme: tokens + component classes), `themes/atelier.css` (unused alternative), `motion.css` (`--motion-*` tokens + keyframes), `tailwind.css` (the Tailwind entry) |
 | `plans/` | Implementation plans, `NN-name.md` (3-digit zero-padded) |
 | `docs/` | Decision docs and setup guides, `NN-topic-*.md` |
-| `themes/` | Design sources (conservatory.css, kiln.css, timber.css) |
+| `themes/` | Root-level mockup design sources (conservatory.css, kiln.css, timber.css) — unreferenced by the app |
 | `designs/` | HTML mockups — **reference only**, not shipped with the app |
 
 Rules:
@@ -50,6 +50,13 @@ Rules:
   request, call the service, serialize the response. The service layer is the
   only layer that imports models *and* is consumed by both the HTTP API and
   the MCP server.
+- Pure logic engines live in their own module under `backend/app/services/`
+  with no DB or app imports (e.g. `ingredient_merge.py`), so they are
+  unit-testable in isolation.
+- Runtime dependencies the service layer imports belong in `[project]
+  dependencies` in `backend/pyproject.toml`, not the dev group — `httpx`
+  moved there when the recipe service started fetching pages and calling
+  the LLM.
 
 ## 3. API conventions
 
@@ -83,14 +90,36 @@ Rules:
 - Non-UI code (API client, utilities, hooks) lives in `frontend/src/lib/`,
   never in `components/`.
 - Screens (top-level pages) live in `frontend/src/screens/`.
+- New screens register in two places: the `View` union in
+  `frontend/src/App.tsx` and `NAV_ITEMS` in
+  `frontend/src/components/Sidebar.tsx`.
 - Styles use **theme tokens only** (`var(--...)`); no raw hex colors in
-  component files. Tokens come from the Timber theme in
-  `frontend/src/styles/`.
+  component files. Tokens and component classes live in the active theme,
+  `frontend/src/styles/themes/timber.css`; `frontend/src/styles/app.css`
+  carries geometry only and must stay color-free. Motion timings and
+  keyframes live in `frontend/src/styles/motion.css` behind the
+  `--motion-*` tokens.
+- Theme changes go in the theme file, not in components or `app.css`. The
+  unused `themes/atelier.css` alternative stays in the tree for CSS-import
+  swaps; the root-level `themes/*.css` mockup sources are kept for
+  reference only — do not import them into the app.
 - `frontend/src/lib/types.ts` mirrors the backend's Pydantic schemas — keep
   the two in sync in the same commit.
 - Screens that mutate shared data stay in sync through the refresh bus in
   `frontend/src/lib/refresh.ts`: subscribe with `subscribeRefresh`, call
   `notifyRefresh` after a successful create/delete.
+- Icons come from `lucide-react` with **named imports only** —
+  `import { CalendarDays } from 'lucide-react'`; never namespace or
+  barrel imports.
+- Tailwind CSS 3 is available with **preflight disabled**: the entry
+  `frontend/src/styles/tailwind.css` is imported last in `src/main.tsx`,
+  after the theme, `motion.css`, and `app.css`, so Tailwind utilities
+  never reset the theme's base styles. Do not re-enable preflight.
+- User-facing feedback goes through the toast system
+  (`src/components/Toast.tsx` + `src/components/toastStore.ts`): screens call
+  `pushToast` on successful and failed mutations. First-fetch
+  placeholders use `src/components/Skeleton.tsx`, driven by an explicit
+  `loading` flag on each screen.
 - Client-side validation is pre-flight only — the backend re-checks
   everything. E.164 phone checks live in `frontend/src/lib/phone.ts`;
   pure calendar math (month grid, fetch range, day grouping) lives in
@@ -118,7 +147,11 @@ A change is not done until:
 
 - **Backend:** `ruff check` passes, `ruff format --check` passes, and
   `mypy` passes.
-- **Frontend:** `tsc --noEmit` passes and `vite build` succeeds.
+- **Frontend:** `npm run typecheck` passes, `npm run lint` passes, and
+  `npm test` passes. Lint currently reports exactly three pre-existing
+  `react(set-state-in-effect)` warnings (RecipesScreen, CalendarScreen,
+  ShoppingListScreen) — known and out of scope; they are not new and must
+  not be silenced without discussion.
 - Relevant tests pass (`pytest` for backend changes, `vitest` for frontend
   changes).
 - Every new public function, class, and module has the docstring required by
@@ -132,6 +165,8 @@ A change is not done until:
   `test_create_notification_recurring_expands_occurrences`.
 - **Test business logic at the service layer**, not only through HTTP —
   service-layer tests must not require a running FastAPI app.
+- Pure engine modules (e.g. `services/ingredient_merge.py`) are tested
+  directly — no DB fixtures or app needed.
 
 ## 9. Database conventions
 
