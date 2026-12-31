@@ -12,6 +12,8 @@ DEFAULT_SMS_FROM = ""
 DEFAULT_TWILIO_ACCOUNT_SID = ""
 DEFAULT_TWILIO_AUTH_TOKEN = ""
 DEFAULT_WORKER_POLL_SECONDS = 30
+DEFAULT_LLM_URL = "http://192.168.86.78:8080/v1"
+DEFAULT_LLM_MODEL = "claude-local"
 
 
 class Settings(BaseSettings):
@@ -37,6 +39,8 @@ class Settings(BaseSettings):
     twilio_account_sid: str = DEFAULT_TWILIO_ACCOUNT_SID
     twilio_auth_token: str = DEFAULT_TWILIO_AUTH_TOKEN
     worker_poll_seconds: int = DEFAULT_WORKER_POLL_SECONDS
+    llm_url: str = DEFAULT_LLM_URL
+    llm_model: str = DEFAULT_LLM_MODEL
 
 
 @lru_cache

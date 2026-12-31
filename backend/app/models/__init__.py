@@ -8,6 +8,8 @@ from app.models.calendar_event import CalendarEvent, CalendarEventKind, Calendar
 from app.models.notification import Notification, Recurrence
 from app.models.notification_recipient import NotificationRecipient
 from app.models.person import Person
+from app.models.recipe import Recipe, RecipeIngredient
+from app.models.shopping_list_item import ShoppingListItem
 
 __all__ = [
     "CalendarEvent",
@@ -16,5 +18,8 @@ __all__ = [
     "Notification",
     "NotificationRecipient",
     "Person",
+    "Recipe",
+    "RecipeIngredient",
     "Recurrence",
+    "ShoppingListItem",
 ]
