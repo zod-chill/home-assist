@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CalendarDays, ShoppingCart, UtensilsCrossed, type LucideIcon } from 'lucide-react'
+import { CalendarDays, Radar, ShoppingCart, UtensilsCrossed, type LucideIcon } from 'lucide-react'
 import { endpoints } from '../lib/api'
 import type { PersonRead } from '../lib/types'
 import type { View } from '../App'
@@ -14,6 +14,7 @@ const NAV_ITEMS: { view: View; label: string; icon: LucideIcon }[] = [
   { view: 'calendar', label: 'Calendar', icon: CalendarDays },
   { view: 'recipes', label: 'Recipes', icon: UtensilsCrossed },
   { view: 'shopping-list', label: 'Shopping list', icon: ShoppingCart },
+  { view: 'topics', label: 'Topics', icon: Radar },
 ]
 
 /** Theme avatar variant for a person, keyed off the seed names. */

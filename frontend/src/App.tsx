@@ -5,9 +5,10 @@ import { ToastHost } from './components/Toast'
 import { CalendarScreen } from './screens/CalendarScreen'
 import { RecipesScreen } from './screens/RecipesScreen'
 import { ShoppingListScreen } from './screens/ShoppingListScreen'
+import { TopicsScreen } from './screens/TopicsScreen'
 
 /** The views the shell switches between (no routing library). */
-export type View = 'calendar' | 'recipes' | 'shopping-list'
+export type View = 'calendar' | 'recipes' | 'shopping-list' | 'topics'
 
 function App() {
   const [view, setView] = useState<View>('calendar')
@@ -23,8 +24,10 @@ function App() {
               <CalendarScreen />
             ) : view === 'recipes' ? (
               <RecipesScreen />
-            ) : (
+            ) : view === 'shopping-list' ? (
               <ShoppingListScreen />
+            ) : (
+              <TopicsScreen />
             )}
           </div>
         </main>

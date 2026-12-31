@@ -1,6 +1,6 @@
 /* motion.css · the app's motion layer.
    Tokens, keyframes and reduced-motion handling for every animation in the
-   app. Imported after the active theme (styles/themes/timber.css) so the
+   app. Imported after the active theme (styles/themes/vaporwave.css) so the
    theme's static styles land first; this file only adds motion. Colors stay
    in the theme, geometry stays in app.css. Nothing here hardcodes a
    duration or easing that a token already covers. */
@@ -11,11 +11,11 @@
   --motion-state: 200ms;   /* hover/focus/active state transitions */
   --motion-enter: 320ms;   /* entrances: modals, rows, toasts, views */
   --motion-exit: 180ms;    /* exits and fades */
-  --motion-stagger: 45ms;  /* per-item delay in staggered lists */
-  /* easings */
+  --motion-stagger: 90ms;  /* per-item delay in staggered lists */
+  /* easings · one curve everywhere, straight from the vaporwave theme */
   --motion-spring: cubic-bezier(.2, 1.2, .4, 1);
-  --motion-ease-out: cubic-bezier(.16, 1, .3, 1);
-  --motion-ease-std: cubic-bezier(.4, 0, .2, 1);
+  --motion-ease-out: var(--vw-ease);
+  --motion-ease-std: var(--vw-ease);
   /* distances */
   --motion-lift: -1px;
 }
@@ -212,6 +212,39 @@ button.cal-chip:active { transform: scale(.96); }
   animation-duration: var(--motion-enter);
 }
 
+/* ---------- vaporwave ambient & brand motion ----------
+   The theme paints the scanline veil, the checker horizon and the brand
+   sheen as static layers; this section gives them their slow drift and
+   the one-time neon warm-up. All curves come from --vw-ease. */
+@keyframes vw-flicker {
+  0%   { opacity: 0; }
+  18%  { opacity: .55; }
+  32%  { opacity: .2; }
+  48%  { opacity: .85; }
+  64%  { opacity: .45; }
+  100% { opacity: 1; }
+}
+@keyframes vw-scan {
+  from { background-position: 0 0; }
+  to   { background-position: 0 4px; }   /* one scanline period */
+}
+@keyframes vw-checker {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to   { background-position: 46px 28px, 46px 28px, 0 0; } /* one checker period */
+}
+@keyframes vw-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(1turn); }
+}
+@keyframes vw-pulse {
+  from { opacity: .85; transform: scale(.55); }
+  to   { opacity: 0; transform: scale(1.5); }
+}
+body::before { animation: vw-scan 9s linear infinite; }
+body::after  { animation: vw-checker 16s linear infinite; }
+.brand-mark  { animation: vw-flicker 1.1s var(--vw-ease) 1; }
+.brand-mark::after { animation: vw-spin 7s linear infinite; }
+
 /* ---------- reduced motion ----------
    Collapse every animation to a single instant frame and cut the
    transform/opacity/filter channels, but keep colour transitions so
@@ -239,7 +272,11 @@ button.cal-chip:active { transform: scale(.96); }
   .toast.is-leaving,
   .modal,
   .overlay,
-  .shop-item .item-check:checked::after {
+  .shop-item .item-check:checked::after,
+  body::before,
+  body::after,
+  .brand-mark,
+  .brand-mark::after {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;

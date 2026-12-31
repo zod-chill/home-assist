@@ -23,6 +23,11 @@ import type {
   ShoppingItemsDelete,
   ShoppingListSmsResult,
   SmsRequest,
+  TopicCreate,
+  TopicRead,
+  TopicRunResult,
+  TopicSummaryRead,
+  TopicUpdate,
 } from './types';
 
 const BASE_URL = '/api/v1';
@@ -134,5 +139,16 @@ export const endpoints = {
       }),
     sendSms: (phone: string) =>
       api.post<ShoppingListSmsResult>('/shopping-list/sms', { phone } satisfies SmsRequest),
+  },
+  topics: {
+    list: () => api.get<TopicRead[]>('/topics'),
+    get: (id: string) => api.get<TopicRead>(`/topics/${id}`),
+    create: (payload: TopicCreate) => api.post<TopicRead>('/topics', payload),
+    update: (id: string, payload: TopicUpdate) =>
+      api.patch<TopicRead>(`/topics/${id}`, payload),
+    remove: (id: string) => api.delete<void>(`/topics/${id}`),
+    run: (id: string) => api.post<TopicRunResult>(`/topics/${id}/run`, undefined),
+    summaries: (id: string, limit = 100) =>
+      api.get<TopicSummaryRead[]>(`/topics/${id}/summaries?limit=${limit}`),
   },
 };

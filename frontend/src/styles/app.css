@@ -1,6 +1,6 @@
 /* app.css · app-shell geometry for the React app.
    Pure geometry — every color, radius, shadow and font comes from the
-   active theme (styles/themes/timber.css). Motion lives in
+   active theme (styles/themes/vaporwave.css). Motion lives in
    styles/motion.css. Ported from designs/demo.css, which is not shipped. */
 
 html { scroll-behavior: smooth; }
@@ -140,6 +140,52 @@ html { scroll-behavior: smooth; }
    the theme's .avatar.jared / .avatar.jordan (higher specificity) win */
 .avatar { background: var(--primary); }
 
+/* topics geometry */
+.topic-list { display: flex; flex-direction: column; gap: 14px; }
+.topic-row {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 8px 12px;
+}
+.topic-pick {
+  flex: 1; min-width: 160px;
+  display: flex; flex-direction: column; gap: 2px;
+  min-height: 44px;
+  padding: 4px 6px;
+  text-align: left;
+}
+.topic-name { display: block; min-width: 0; }
+.topic-query {
+  display: block; min-width: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.topic-tolerance { flex: none; }
+.topic-meta { flex: none; }
+.topic-next { margin-left: auto; }
+.topic-enabled {
+  display: inline-flex; align-items: center; gap: 7px;
+  min-height: 44px;
+  flex: none;
+}
+.topic-run-note { margin-top: 6px; }
+.topic-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.topic-edit {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px;
+  margin-top: 10px; padding-top: 12px;
+}
+.topic-edit .field { flex: 1; min-width: 140px; }
+.form-error.confirm {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin-top: 8px;
+}
+.topic-summary-row {
+  display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+  padding: 9px 2px;
+}
+.topic-summary-title { flex: 1; min-width: 140px; }
+.topic-summary-source { flex: none; }
+.topic-relevance { flex: none; }
+.topic-summary-time { flex: none; margin-left: auto; }
+
 /* small screens */
 @media (max-width: 940px) {
   .layout { grid-template-columns: 1fr; gap: 22px; }
@@ -153,6 +199,9 @@ html { scroll-behavior: smooth; }
   .grid-2 { grid-template-columns: 1fr; }
   .recipe-grid { grid-template-columns: 1fr; }
   .skeleton-grid { grid-template-columns: 1fr; }
+  .topic-row { gap: 8px; padding: 8px 10px; }
+  .topic-next { margin-left: 0; }
+  .topic-summary-time { margin-left: 0; }
   .cal { gap: 5px; }
   .cal-day { min-height: 84px; border-radius: 10px; }
   .cal-chip { font-size: 10px; padding: 3px 5px; }

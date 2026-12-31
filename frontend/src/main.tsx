@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import './styles/themes/timber.css'
+import './styles/themes/vaporwave.css'
 import './styles/motion.css'
 import './styles/app.css'
 import './styles/tailwind.css'

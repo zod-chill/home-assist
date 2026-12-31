@@ -167,6 +167,62 @@ export interface SmsRequest {
   phone: string;
 }
 
+/** Noise-tolerance profile for a topic (backend/app/models/topic.py). */
+export type TopicTolerance = 'low' | 'moderate' | 'high';
+
+/** A topic as returned by the API. */
+export interface TopicRead {
+  id: string;
+  name: string;
+  query: string;
+  tolerance: TopicTolerance;
+  interval_hours: number;
+  enabled: boolean;
+  next_run_at: string | null;
+  last_run_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Request body for `POST /topics`. */
+export interface TopicCreate {
+  name: string;
+  query: string;
+  tolerance?: TopicTolerance;
+  interval_hours?: number;
+  enabled?: boolean;
+}
+
+/** Request body for `PATCH /topics/{id}`; only present fields change. */
+export interface TopicUpdate {
+  name?: string;
+  query?: string;
+  tolerance?: TopicTolerance;
+  interval_hours?: number;
+  enabled?: boolean;
+}
+
+/** One stored topic summary as returned by the API. */
+export interface TopicSummaryRead {
+  id: string;
+  topic_id: string;
+  title: string;
+  summary: string;
+  source: string;
+  link: string;
+  relevance: number;
+  created_at: string;
+}
+
+/** Outcome of one topic run (scheduled or manual). */
+export interface TopicRunResult {
+  topic_id: string;
+  searched: number;
+  stored: number;
+  duplicates: number;
+  filtered: number;
+}
+
 /** Standard error body returned by every API error. */
 export interface ErrorModel {
   code: string;

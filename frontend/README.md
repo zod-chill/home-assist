@@ -1,9 +1,12 @@
 # Home Assist — frontend
 
-Vite + React 18 + TypeScript app for home-assist: the Timber theme,
-Daylight/Lamplight mode toggle, and a typed fetch client for the `/api/v1`
-API. Three views switch from the sidebar (no routing library; Calendar is
-the default):
+Vite 8 + React 18.3.1 + TypeScript app for home-assist: the vaporwave
+theme — the only theme, `src/styles/themes/vaporwave.css`, imported first
+in `src/main.tsx` — its Daylight/Lamplight mode toggle, and a typed fetch
+client for the `/api/v1` API. Vitest runs the tests, oxlint the linter,
+Tailwind 3 (preflight disabled) and lucide-react round out the stack.
+Four views switch from the sidebar (no routing library; Calendar is the
+default):
 
 - **Calendar** — month grid (prev/next navigation, today highlighted),
   fetched from `GET /api/v1/calendar?start&end` for the visible month, and
@@ -38,14 +41,27 @@ the default):
   decides the SMS content (unchecked items only), so the client never
   filters. Quantity inputs step by 0.01 and are rounded to 2 decimals
   before submit; displayed quantities never exceed 2 decimals.
+- **Topics** — the scheduled-search dashboard: each row carries the name,
+  query, a tolerance badge (low/moderate/high), the interval, an enabled
+  toggle, and the next run ("not scheduled" when due). The create form
+  validates name, query, and a whole-hour interval of 1–720 before
+  `POST /api/v1/topics`; **Run now** posts to `/topics/{id}/run` and
+  reports the searched/stored/duplicate/filtered counts inline (keyed by
+  topic, so the note survives the post-run reload) and as a toast. Rows
+  edit tolerance/interval/enabled inline (PATCH) and delete behind a
+  confirm bar. Picking a row loads its summaries from
+  `GET /topics/{id}/summaries` — title, source, clickable link, relevance
+  badge (hot glow at ≥ 0.8), timestamp — with an empty note when none are
+  stored yet. The list card sits left; the create form and summaries
+  panel stack right.
 
 The standalone Notifications view is gone — `NotificationsScreen.tsx`, its
 sidebar item, and its route were removed; the calendar above is the only
 place notifications are created, edited, or deleted.
 
 The views stay in sync through a tiny refresh bus (`src/lib/refresh.ts`):
-each screen subscribes with `subscribeRefresh`, and successful
-creates/deletes call `notifyRefresh`, so both refetch.
+each screen subscribes: Calendar and Recipes use `subscribeRefresh`, and
+their successful creates/deletes call `notifyRefresh`, so both refetch.
 
 See the [root README](../README.md) for the full project docs.
 
@@ -57,23 +73,23 @@ See the [root README](../README.md) for the full project docs.
   `dismissToast` / `useToastList`, with the `ToastKind` and `ToastItem`
   types. Screens raise toasts on successful and failed mutations.
 - `src/components/Skeleton.tsx` — shimmer placeholder (`rows`, `height`,
-  `className` props). All three screens carry an explicit `loading` flag
+  `className` props). All four screens carry an explicit `loading` flag
   and show skeletons during their first fetch.
 - Icons come from `lucide-react`, named imports only (never barrel or
   namespace imports). The sidebar nav items use `CalendarDays`,
-  `UtensilsCrossed`, and `ShoppingCart` at size 16.
+  `UtensilsCrossed`, `ShoppingCart`, and `Radar` (Topics) at size 16.
 
 ## Theme & styles
 
-- **Timber** is the active theme: `src/styles/themes/timber.css`, imported
-  first in `src/main.tsx`. It is the single source of truth for every design
-  token and component class — components reference tokens only
-  (`var(--...)`), never raw hex. The unused `themes/atelier.css` alternative
-  stays in the tree for CSS-import swaps; the root-level `themes/*.css`
-  files are mockup sources the app never reads.
-- Styles layer in exactly this order in `src/main.tsx`: timber theme →
-  `src/styles/motion.css` (the `--motion-*` timing tokens, keyframes for
-  toast-in/out, the skeleton shimmer, and the slideshow step-in, plus the
+- **Vaporwave** is the active theme: `src/styles/themes/vaporwave.css`,
+  imported first in `src/main.tsx`. It is the single source of truth for
+  every design token and component class — components reference tokens only
+  (`var(--...)`), never raw hex. The root-level `themes/*.css` files are
+  mockup sources the app never reads.
+- Styles layer in exactly this order in `src/main.tsx`: vaporwave theme →
+  `src/styles/motion.css` (the `--motion-*` timing tokens and `--vw-ease`,
+  keyframes for toast-in/out, the skeleton shimmer, the slideshow step-in,
+  the ambient scanline/checker drift and the brand flicker, plus the
   reduced-motion override) → `src/styles/app.css` →
   `src/styles/tailwind.css` (the Tailwind entry, last, with preflight
   disabled in `frontend/tailwind.config.js` so utilities never reset the
@@ -82,17 +98,20 @@ See the [root README](../README.md) for the full project docs.
   calendar, spacing); color, radius, shadow and font come from the theme.
   Two token-referencing exceptions are allowed: the `.avatar` background
   fallback and the small-screen `.cal-day` radius.
-- Palette — light: parchment `--bg #f4ebd9`, warm surfaces, topaz
-  `--primary #a5731c`, terracotta seal `--accent #b25b4e`, flat (no
-  gradients, `--glow: none`). Dark: roasted walnut `--bg #261c12`, surfaces
-  `#322718`, lantern amber `--primary #e3b14c` and `--accent #d98d6a`, plus
-  an amber halo.
-- Type: Bitter (display) and Spline Sans (body), linked from `index.html`.
+- Palette — light: daytime vapor, pale lavender ground `--bg #ece4fb`,
+  surfaces `#f7f2ff`, deepened teal `--primary #0b7c70` and hot magenta
+  `--accent #c2186e`, flat (no glow). Dark: neon void `--bg #0b0618`,
+  surfaces `#1e1040`, neon aqua `--primary #64f4e0` and magenta
+  `--accent #ff2e97`, plus a soft neon halo (`--glow`). Person colors:
+  Jared peach `#ffb8a5` (dark) / burnt peach `#9c4d16` (light); Jordan
+  cyan `#2de2e6` (dark) / deepened cyan `#0e6e73` (light).
+- Type: VT323 (display), IBM Plex Mono (mono/UI accents) and Inter
+  (body), linked from `index.html`.
   Mode is `document.documentElement.dataset.mode`, persisted by
   `src/components/Topbar.tsx` under `ha-homeassist-mode` and re-applied by
   the inline script in `index.html` before first paint.
 - The sidebar nav pills are shrunk to fit the icons: `padding: 6px 10px` /
-  `font-size: 13px` in `themes/timber.css`, tightened to `6px 9px` at 940px
+  `font-size: 13px` in `themes/vaporwave.css`, tightened to `6px 9px` at 940px
   in `app.css`.
 - Shopping list uses `.grid-2.split` (1.35fr content / 1fr form), collapsing
   to one column below 720px; recipes use the full-width `.recipe-grid` card
@@ -112,7 +131,9 @@ npm run dev        # Vite dev server on http://localhost:5173
 
 Or from the repo root: `make frontend-dev`. The dev server proxies `/api`
 to `http://localhost:8000` (`vite.config.ts`), so run `make dev` alongside
-it.
+it. Production is nginx (`nginx.conf`) serving `dist/` with SPA fallback
+(`try_files $uri $uri/ /index.html`) and `/api/` proxied to the backend
+container, so one origin covers everything.
 
 ## Scripts
 
@@ -129,6 +150,6 @@ export PATH="$HOME/.local/nodejs/bin:$PATH"   # if node is not on PATH
 npm test && npm run typecheck && npm run lint
 ```
 
-Lint currently reports exactly three pre-existing
-`react(set-state-in-effect)` warnings (RecipesScreen, CalendarScreen,
-ShoppingListScreen) — known and out of scope.
+Lint currently reports exactly five `react(set-state-in-effect)`
+warnings (RecipesScreen, CalendarScreen, ShoppingListScreen, and two in
+TopicsScreen) — known and out of scope.
