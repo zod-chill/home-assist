@@ -44,7 +44,10 @@ The workspace root is the repo. Subtrees and who owns them:
 | `designs/`, `themes/` | Frontend design mockups and theme sources | stylist directs, artisan implements |
 | `thinking/` | Research and plans (wifi-hud sentries, desk agent). Prose, no gate | foreman/blueprint |
 | `.opencode/agents/` | The agent definitions themselves | coach |
-| `terminal-velocity/` | Separate reference app (React 19 + Tailwind 4), vaporwave source material. Reference only — never part of a build | read-only |
+
+`terminal-velocity/` — a separate React reference app and the vaporwave
+source material — lives outside the repo, at the workspace root. Read-only;
+never part of a build.
 
 ## Gates
 - Frontend (`frontend/`): `npm test && npm run typecheck && npm run lint`, run from `frontend/`.
