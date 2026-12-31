@@ -1,3 +1,16 @@
+# Home Assist — the full stack, reachable from the home network.
+#
+#   frontend  :8080  nginx serving the built dashboard, /api proxied to backend
+#   backend   :8000  FastAPI; runs migrations on startup
+#   mcp       :8081  FastMCP streamable-HTTP server at /mcp
+#   db        :5432  Postgres 16 (data in the home-assist-frontend_db_data volume)
+#   worker    —      notification poller; no published port
+#
+# All published ports bind 0.0.0.0, so from the LAN use the host
+# address (currently 192.168.86.79): http://192.168.86.79:8080 for the
+# dashboard, :8000/docs for the API, :8081/mcp for MCP clients.
+name: home-assist
+
 services:
   db:
     image: postgres:16-alpine
@@ -14,12 +27,70 @@ services:
       interval: 5s
       timeout: 3s
       retries: 5
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    image: home-assist-backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://home_assist:home_assist@db:5432/home_assist
+      # The dashboard is same-origin (nginx proxies /api), so CORS only
+      # matters for direct API access; adjust if the host address changes.
+      CORS_ORIGINS: '["http://localhost:5173","http://192.168.86.79:8080","http://192.168.86.79:8000"]'
+      SMS_PROVIDER: fake
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+  mcp:
+    build:
+      context: .
+      dockerfile: mcp/Dockerfile
+    image: home-assist-mcp
+    environment:
+      MCP_DATABASE_URL: postgresql+psycopg://home_assist:home_assist@db:5432/home_assist
+    ports:
+      - "8081:8081"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8081), 3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    image: home-assist-frontend
+    ports:
+      - "8080:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
   worker:
-    image: ghcr.io/astral-sh/uv:python3.12
-    working_dir: /app
-    volumes:
-      - ./backend:/app
-    command: uv run python -m app.worker
+    image: home-assist-backend
+    build: ./backend
+    command: ["uv", "run", "python", "-m", "app.worker"]
     environment:
       DATABASE_URL: postgresql+psycopg://home_assist:home_assist@db:5432/home_assist
       SMS_PROVIDER: fake
@@ -28,9 +99,12 @@ services:
       TWILIO_AUTH_TOKEN: ""
       WORKER_POLL_SECONDS: "30"
     depends_on:
-      db:
+      backend:
         condition: service_healthy
     restart: unless-stopped
 
 volumes:
   db_data:
+    # Explicit name: the volume predates the repo move (it was created
+    # under the old home-assist-frontend project) and holds real data.
+    name: home-assist-frontend_db_data
