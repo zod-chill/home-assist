@@ -15,6 +15,14 @@ import type {
   NotificationStatus,
   NotificationUpdate,
   PersonRead,
+  RecipeRead,
+  RecipeUpdate,
+  ShoppingItemCreate,
+  ShoppingListItemRead,
+  ShoppingItemUpdate,
+  ShoppingItemsDelete,
+  ShoppingListSmsResult,
+  SmsRequest,
 } from './types';
 
 const BASE_URL = '/api/v1';
@@ -82,7 +90,7 @@ export const api = {
   get: <T>(path: string) => request<T>('GET', path),
   post: <T>(path: string, payload: unknown) => request<T>('POST', path, payload),
   patch: <T>(path: string, payload: unknown) => request<T>('PATCH', path, payload),
-  delete: <T>(path: string) => request<T>('DELETE', path),
+  delete: <T>(path: string, payload?: unknown) => request<T>('DELETE', path, payload),
 };
 
 /** Typed endpoints (mirrors backend/app/api/v1/notifications.py). */
@@ -98,4 +106,33 @@ export const endpoints = {
   deleteNotification: (id: string) => api.delete<void>(`/notifications/${id}`),
   calendar: (start: string, end: string) =>
     api.get<CalendarEventRead[]>(`/calendar?start=${start}&end=${end}`),
+  recipes: {
+    fromUrl: (url: string) => api.post<RecipeRead>('/recipes/from-url', { url }),
+    list: () => api.get<RecipeRead[]>('/recipes'),
+    /** Direct URL of the stored image bytes — for `<img src>`, not the JSON client. */
+    imageUrl: (id: string) => `${BASE_URL}/recipes/${id}/image`,
+    get: (id: string) => api.get<RecipeRead>(`/recipes/${id}`),
+    update: (id: string, payload: RecipeUpdate) =>
+      api.patch<RecipeRead>(`/recipes/${id}`, payload),
+    remove: (id: string) => api.delete<void>(`/recipes/${id}`),
+  },
+  shoppingList: {
+    list: () => api.get<ShoppingListItemRead[]>('/shopping-list'),
+    addItem: (payload: ShoppingItemCreate) =>
+      api.post<ShoppingListItemRead>('/shopping-list/items', payload),
+    updateItem: (id: string, payload: ShoppingItemUpdate) =>
+      api.patch<ShoppingListItemRead>(`/shopping-list/items/${id}`, payload),
+    removeItem: (id: string) => api.delete<void>(`/shopping-list/items/${id}`),
+    removeItems: (ids: string[]) =>
+      api.delete<void>('/shopping-list/items', { ids } satisfies ShoppingItemsDelete),
+    toggleDone: (id: string) =>
+      api.post<ShoppingListItemRead>(`/shopping-list/items/${id}/done`, undefined),
+    addRecipeIngredients: (recipeId: string, servings: number) =>
+      api.post<ShoppingListItemRead[]>('/shopping-list/add-recipe-ingredients', {
+        recipe_id: recipeId,
+        servings,
+      }),
+    sendSms: (phone: string) =>
+      api.post<ShoppingListSmsResult>('/shopping-list/sms', { phone } satisfies SmsRequest),
+  },
 };

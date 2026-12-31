@@ -1,5 +1,5 @@
 /* =====================================================================
-   TIMBER · home-assist theme (3 of 3)
+   TIMBER · home-assist theme (active)
    ---------------------------------------------------------------------
    Topaz & walnut on parchment. A woodshop after sunset: warm lamplight,
    amber and roasted browns, slab type like hand-cut signage.
@@ -9,7 +9,7 @@
    shadows in dark mode, letterspaced signage kickers.
 
    Plug into React:
-     import './themes/timber.css'
+     import './styles/themes/timber.css'
      document.documentElement.dataset.mode = 'light' | 'dark'
    ===================================================================== */
 
@@ -38,6 +38,9 @@
   --jordan: #2f6f68;        /* jade */
   --jordan-tint: #d8e7dc;
   --danger: #a4473a;
+  --success: #177a3e;
+  --success-tint: #ddefe0;
+  --success-deep: #145c2e;
   --shadow: 0 1px 2px rgba(46,35,24,.06), 0 16px 34px -20px rgba(46,35,24,.32);
   --glow: none;
   --radius-card: 16px;
@@ -70,6 +73,9 @@
   --jordan: #5fa89c;        /* jade, lantern-lit */
   --jordan-tint: #26382f;
   --danger: #d97a6a;
+  --success: #52b777;
+  --success-tint: #16301f;
+  --success-deep: #52b777;   /* matches the dark .form-ok override */
   --shadow: 0 1px 2px rgba(0,0,0,.4), 0 16px 34px -20px rgba(0,0,0,.6);
   --glow: 0 0 0 1px rgba(227,177,76,.22), 0 12px 34px -16px rgba(227,177,76,.22);
 }
@@ -83,7 +89,9 @@ body {
     var(--bg);
   color: var(--ink);
   font: 15px/1.6 var(--font-body);
-  transition: background .35s ease, color .35s ease;
+  transition:
+    background-color var(--motion-state) var(--motion-ease-std),
+    color var(--motion-state) var(--motion-ease-std);
 }
 ::selection { background: var(--primary-tint); }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 6px; }
@@ -91,6 +99,12 @@ h1, h2, h3 { margin: 0; font-family: var(--font-display); font-weight: 700; }
 a { color: inherit; text-decoration: none; }
 button { font: inherit; cursor: pointer; }
 input { font: inherit; }
+
+/* two-column split (Recipes, Shopping): content column wider than the form column */
+.grid-2.split { grid-template-columns: 1.35fr 1fr; }
+@media (max-width: 720px) {
+  .grid-2.split { grid-template-columns: 1fr; }
+}
 
 /* ---------- topbar & brand ---------- */
 .topbar {
@@ -133,17 +147,24 @@ input { font: inherit; }
   padding: 7px 14px;
   font-size: 13px; font-weight: 500;
   box-shadow: var(--glow);
-  transition: border-color .2s, color .2s;
+  transition:
+    border-color var(--motion-state) var(--motion-ease-std),
+    color var(--motion-state) var(--motion-ease-std),
+    transform var(--motion-micro) var(--motion-spring),
+    outline-color var(--motion-state) var(--motion-ease-std),
+    outline-offset var(--motion-state) var(--motion-ease-std);
 }
 .mode-btn:hover { border-color: var(--primary); color: var(--ink); }
 .mode-btn svg { width: 15px; height: 15px; }
 
 /* ---------- sidebar & nav ---------- */
 .nav a {
-  display: flex; align-items: center; gap: 10px;
-  padding: 9px 14px; border-radius: 999px;
-  font-size: 14.5px; color: var(--ink-soft);
-  transition: background .18s, color .18s;
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 10px; border-radius: 999px;
+  font-size: 13px; color: var(--ink-soft);
+  transition:
+    background-color var(--motion-state) var(--motion-ease-std),
+    color var(--motion-state) var(--motion-ease-std);
 }
 .nav a:hover { background: var(--surface-2); color: var(--ink); }
 .nav a.active {
@@ -210,8 +231,13 @@ input { font: inherit; }
   border: 1px solid transparent;
   border-radius: var(--radius-btn);
   padding: 9px 18px;
+  min-height: 38px;
   font-size: 14px; font-weight: 600;
-  transition: transform .12s ease, filter .2s;
+  transition:
+    transform var(--motion-micro) var(--motion-spring),
+    filter var(--motion-micro) var(--motion-ease-std),
+    outline-color var(--motion-micro) var(--motion-ease-std),
+    outline-offset var(--motion-micro) var(--motion-ease-std);
 }
 .btn:active { transform: scale(.97); }
 .btn-primary {
@@ -228,62 +254,7 @@ input { font: inherit; }
   color: var(--ink-soft);
 }
 .btn-ghost:hover { border-color: var(--primary); color: var(--ink); }
-.btn-sm { padding: 6px 13px; font-size: 12.5px; }
-
-/* ---------- chips & tags ---------- */
-.chip {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 3px 10px 3px 3px;
-  border-radius: 999px;
-  font-size: 12px; font-weight: 600;
-}
-.chip.jared  { background: var(--jared-tint);  color: var(--jared); }
-.chip.jordan { background: var(--jordan-tint); color: var(--jordan); }
-[data-mode="dark"] .chip.jared  { color: var(--jared); }
-[data-mode="dark"] .chip.jordan { color: var(--jordan); }
-.chip .dot {
-  width: 16px; height: 16px; border-radius: 50%;
-  background: currentColor;
-  display: grid; place-items: center;
-  font-size: 9px; color: #fff;
-}
-.tag {
-  display: inline-block;
-  padding: 3px 10px; border-radius: 999px;
-  background: var(--surface-2); color: var(--ink-soft);
-  font-size: 11.5px; font-weight: 600;
-}
-.badge-link {
-  display: inline-flex; align-items: center; gap: 6px;
-  background: var(--primary-tint);
-  color: var(--accent-deep);
-  border: 1px dashed var(--accent);
-  border-radius: 999px;
-  padding: 3px 11px;
-  font-size: 11px; font-weight: 700;
-}
-[data-mode="dark"] .badge-link { color: var(--accent-deep); }
-
-/* ---------- switches ---------- */
-.switch {
-  appearance: none;
-  width: 44px; height: 26px; flex: none;
-  border-radius: 999px;
-  background: var(--line);
-  position: relative;
-  cursor: pointer;
-  transition: background .25s ease, box-shadow .25s ease;
-}
-.switch::after {
-  content: "";
-  position: absolute; top: 3px; left: 3px;
-  width: 20px; height: 20px; border-radius: 50%;
-  background: var(--surface);
-  box-shadow: 0 1px 3px rgba(0,0,0,.3);
-  transition: transform .25s cubic-bezier(.3, 1.4, .6, 1);
-}
-.switch:checked { background: var(--primary); box-shadow: var(--glow); }
-.switch:checked::after { transform: translateX(18px); }
+.btn-sm { padding: 6px 13px; font-size: 12.5px; min-height: 32px; }
 
 /* ---------- calendar ---------- */
 .cal-head {
@@ -327,12 +298,113 @@ input { font: inherit; }
   box-shadow: none;
 }
 .cal-day.out .cal-date { color: var(--ink-faint); }
+/* in-month day cells are clickable (open the create modal) */
+.cal-day[role="button"] {
+  cursor: pointer;
+  transition:
+    border-color var(--motion-state) var(--motion-ease-std),
+    box-shadow var(--motion-state) var(--motion-ease-std),
+    transform var(--motion-micro) var(--motion-spring),
+    outline-color var(--motion-state) var(--motion-ease-std),
+    outline-offset var(--motion-state) var(--motion-ease-std);
+}
+.cal-day[role="button"]:hover { border-color: var(--primary); }
+.cal-day[role="button"]:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+/* notification chips are buttons that open the edit modal */
+button.cal-chip {
+  border: none;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    box-shadow var(--motion-state) var(--motion-ease-std),
+    transform var(--motion-micro) var(--motion-spring),
+    outline-color var(--motion-state) var(--motion-ease-std),
+    outline-offset var(--motion-state) var(--motion-ease-std);
+}
+button.cal-chip:hover {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 45%, transparent);
+}
+button.cal-chip:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
 .cal-title {
   font-family: var(--font-display);
   font-size: 18px; font-weight: 700;
 }
 .empty-note { color: var(--ink-soft); font-size: 13.5px; margin: 0; }
-.chip.plain { background: var(--surface-2); color: var(--ink-soft); }
+
+/* ---------- modal (calendar create/edit) ---------- */
+.overlay {
+  position: fixed; inset: 0;
+  background: rgba(46, 35, 24, .5);
+  backdrop-filter: blur(3px);
+  display: grid; place-items: center;
+  padding: 24px;
+  z-index: 50;
+  animation: overlay-in var(--motion-exit) var(--motion-ease-out);
+}
+[data-mode="dark"] .overlay { background: rgba(18, 12, 6, .72); }
+.modal {
+  width: min(500px, 100%);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 14px;
+  animation: modal-in var(--motion-state) var(--motion-spring);
+}
+.modal-title {
+  font-family: var(--font-display);
+  font-size: 20px; font-weight: 700;
+  margin: 0;
+}
+.modal-actions {
+  display: flex; align-items: center; gap: 10px;
+  margin-top: 4px;
+}
+.modal-actions-spacer { flex: 1; }
+/* the recipes add-from-link modal stays mounted and hides by opacity, so
+   its form stays queryable while closed; .open fades and rises it in */
+.recipe-add-overlay {
+  animation: none;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-exit) var(--motion-ease-out);
+}
+.recipe-add-overlay.open {
+  animation: overlay-in var(--motion-exit) var(--motion-ease-out);
+  opacity: 1;
+  pointer-events: auto;
+}
+.recipe-add-overlay .modal {
+  animation: none;
+  transform: translateY(10px) scale(.98);
+  transition: transform var(--motion-state) var(--motion-spring);
+}
+.recipe-add-overlay.open .modal {
+  animation: modal-in var(--motion-state) var(--motion-spring);
+  transform: none;
+}
+/* create modal: locked day + time-only picker inside one control row */
+.when-row { display: flex; align-items: center; gap: 10px; }
+.when-day {
+  flex: none;
+  font-size: 13px; font-weight: 600;
+  color: var(--primary-deep);
+  background: var(--primary-tint);
+  border-radius: 999px;
+  padding: 8px 14px;
+}
+.when-row input { flex: 1; min-width: 0; }
+/* delete confirmation inside the edit modal */
+.form-error.confirm {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin-top: 4px;
+}
+.form-error.confirm span { flex: 1; min-width: 180px; }
 
 /* ---------- form fields ---------- */
 .field-label {
@@ -342,7 +414,8 @@ input { font: inherit; }
 }
 .field input,
 .field select,
-.field textarea {
+.field textarea,
+.ing-row input {
   border: 1px solid var(--line);
   background: var(--bg-soft);
   color: var(--ink);
@@ -351,13 +424,16 @@ input { font: inherit; }
   font-family: inherit;
 }
 .field input,
-.field select { border-radius: 999px; }
+.field select,
+.ing-row input { border-radius: 999px; }
 .field textarea { border-radius: 14px; resize: vertical; min-height: 74px; line-height: 1.5; }
 .field input::placeholder,
-.field textarea::placeholder { color: var(--ink-faint); }
+.field textarea::placeholder,
+.ing-row input::placeholder { color: var(--ink-faint); }
 .field input:focus,
 .field select:focus,
-.field textarea:focus { outline: 2px solid var(--primary); outline-offset: 0; border-color: transparent; }
+.field textarea:focus,
+.ing-row input:focus { outline: 2px solid var(--primary); outline-offset: 0; border-color: transparent; }
 .field-error { color: var(--danger); font-size: 12px; font-weight: 500; }
 .form-error {
   background: var(--accent-tint);
@@ -367,47 +443,44 @@ input { font: inherit; }
   font-size: 13px; color: var(--accent-deep);
 }
 [data-mode="dark"] .form-error { color: var(--accent); }
-
-/* ---------- agenda ---------- */
-.agenda { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.agenda li { display: flex; gap: 12px; align-items: flex-start; }
-.agenda-time {
-  flex: none; text-align: center;
-  font-size: 11px; font-weight: 600; line-height: 1.2;
-  background: var(--primary-tint);
-  color: var(--accent-deep);
-  border-radius: 10px; padding: 6px 9px;
-  min-width: 46px;
+.form-ok {
+  background: var(--success-tint);
+  border: 1px solid var(--success);
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 13px; color: var(--success-deep);
 }
-.agenda-title { font-weight: 600; font-size: 14px; }
-.agenda-note { font-size: 12.5px; color: var(--ink-soft); }
+[data-mode="dark"] .form-ok { color: var(--success); }
 
 /* ---------- grocery list ---------- */
-.shop-cat { margin-top: 16px; }
-.shop-cat:first-child { margin-top: 0; }
-.shop-cat h3 {
-  font-family: var(--font-body);
-  font-size: 11px; font-weight: 600;
-  text-transform: uppercase; letter-spacing: .18em;
-  color: var(--accent-deep);
-  margin-bottom: 8px;
-}
 .shop-item {
   display: flex; align-items: center; gap: 11px;
   padding: 9px 12px;
   border-radius: 12px;
-  transition: background .15s;
+  transition: background-color var(--motion-state) var(--motion-ease-std);
 }
 .shop-item:hover { background: var(--surface-2); }
 .shop-item .item-check {
   appearance: none;
+  position: relative;
   width: 20px; height: 20px; flex: none;
   border: 1.5px solid var(--line);
   border-radius: 6px;
   background: var(--surface);
   cursor: pointer;
   display: grid; place-items: center;
-  transition: all .15s;
+  transition:
+    background-color var(--motion-state) var(--motion-ease-std),
+    border-color var(--motion-state) var(--motion-ease-std),
+    transform var(--motion-micro) var(--motion-spring);
+}
+/* hit-area overlay: keeps the 20px visual box, extends the target to 32px */
+.shop-item .item-check::before {
+  content: "";
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 32px; height: 32px;
+  transform: translate(-50%, -50%);
 }
 .shop-item .item-check:checked {
   background: var(--primary);
@@ -418,22 +491,169 @@ input { font: inherit; }
   color: var(--on-primary);
   font-size: 12px; font-weight: 700;
 }
-.item-label { font-size: 14px; flex: 1; }
+.item-label {
+  font-size: 14px; flex: 1;
+  /* the done strike-through fades in rather than popping on */
+  transition:
+    color var(--motion-state) var(--motion-ease-std),
+    text-decoration-color var(--motion-state) var(--motion-ease-std);
+}
+.shop-item.done .item-label { text-decoration: line-through; color: var(--ink-faint); }
 .item-note { font-size: 12px; color: var(--ink-faint); }
-.added-by { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--ink-faint); }
 
 /* ---------- recipes ---------- */
+.recipe-row {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; text-align: left;
+  background: none; border: none; font: inherit; color: inherit;
+  cursor: pointer; border-radius: 12px;
+  padding: 10px 12px;
+}
+.recipe-row:hover { background: var(--surface-2); }
+.recipe-row.active { background: var(--primary-tint); }
+/* square cards in the full-width recipe grid: the row button becomes a
+   square tile — the thumbnail fills it and the title/meta overlay a
+   bottom scrim, so both image and placeholder cards read the same */
+.recipe-grid .recipe-row {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+}
+.recipe-grid .recipe-row:hover {
+  background: var(--surface-2);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(24, 16, 8, .14);
+}
+.recipe-grid .recipe-row.active {
+  background: var(--surface-2);
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.recipe-grid .recipe-row .recipe-thumb,
+.recipe-grid .recipe-row .recipe-thumb-placeholder {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  border: none; border-radius: 0;
+}
+.recipe-grid .recipe-row .recipe-thumb-placeholder {
+  background: var(--primary-tint);
+  color: var(--primary-deep);
+  font-size: 44px;
+}
+.recipe-grid .recipe-row::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(24, 16, 8, .78) 0%,
+    rgba(24, 16, 8, .3) 38%,
+    rgba(24, 16, 8, 0) 60%
+  );
+  pointer-events: none;
+}
+.recipe-grid .recipe-row .recipe-card-title {
+  position: absolute; left: 12px; right: 12px; bottom: 32px;
+  z-index: 1;
+  font-family: var(--font-display);
+  font-size: 15px; font-weight: 700; line-height: 1.25;
+  color: #fff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .45);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.recipe-grid .recipe-row .recipe-card-meta {
+  position: absolute; left: 12px; right: 12px; bottom: 12px;
+  z-index: 1;
+  font-size: 11px;
+  color: rgba(255, 255, 255, .82);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, .4);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* quick add-to-list action: floats over the square card's top-right corner */
+.recipe-card-action {
+  position: absolute; top: 8px; right: 8px;
+  z-index: 2;
+  width: 30px; height: 30px;
+  display: flex; align-items: center; justify-content: center;
+  border: none; border-radius: 50%;
+  background: var(--surface);
+  color: var(--primary-deep);
+  font-size: 18px; font-weight: 700; line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(24, 16, 8, .18);
+  opacity: 0;
+  transition: opacity .12s ease, transform .12s ease;
+}
+.recipe-cell:hover .recipe-card-action,
+.recipe-card-action:focus-visible { opacity: 1; }
+.recipe-card-action:hover { transform: scale(1.08); }
+.recipe-card-action:disabled { opacity: .6; cursor: default; }
 .recipe-meta {
   display: flex; flex-wrap: wrap; gap: 7px;
   align-items: center;
   margin: 10px 0;
   font-size: 12px; color: var(--ink-soft);
 }
-.recipe-desc { font-size: 13.5px; color: var(--ink-soft); margin: 0 0 14px; }
 .recipe-name {
   font-family: var(--font-display);
   font-size: 19px; line-height: 1.3;
 }
+/* thumbnail: stored image bytes (list row size) or initial placeholder */
+.recipe-thumb {
+  width: 44px; height: 44px; flex: none;
+  object-fit: cover;
+  border-radius: var(--radius-btn);
+  border: 1px solid var(--line-soft);
+  background: var(--surface-2);
+}
+.recipe-thumb-placeholder {
+  width: 44px; height: 44px; flex: none;
+  display: grid; place-items: center;
+  border-radius: var(--radius-btn);
+  border: 1px dashed var(--line);
+  background: var(--surface-2);
+  color: var(--ink-faint);
+  font-family: var(--font-display);
+  font-size: 16px; font-weight: 700;
+  user-select: none;
+}
+/* detail-panel sizes for both treatments */
+.recipe-thumb-detail {
+  width: 88px; height: 88px;
+  border-radius: var(--radius-card);
+  font-size: 30px;
+}
+.recipe-head {
+  display: flex; align-items: flex-start; gap: 14px;
+}
+.recipe-head-text { min-width: 0; }
+/* numbered directions: one styled step per stored line */
+.recipe-steps {
+  list-style: none;
+  margin: 0 0 14px; padding: 0;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.recipe-step {
+  display: flex; align-items: flex-start; gap: 10px;
+  font-size: 14px; line-height: 1.55; color: var(--ink-soft);
+}
+.recipe-step-num {
+  flex: none;
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  background: var(--primary-tint);
+  color: var(--primary-deep);
+  font-family: var(--font-body);
+  font-size: 11px; font-weight: 700;
+  display: grid; place-items: center;
+}
+.recipe-step-text { flex: 1; min-width: 0; }
 .url-pill {
   display: inline-flex; align-items: center; gap: 7px;
   background: var(--surface-2);
@@ -456,17 +676,60 @@ input { font: inherit; }
 }
 .linkdrop input::placeholder { color: var(--ink-faint); }
 .linkdrop input:focus { outline: 2px solid var(--primary); outline-offset: 0; border-color: transparent; }
+.ing-row { display: flex; gap: 8px; align-items: center; }
+.ing-row .ing-name { flex: 1; min-width: 0; }
+.ing-row .ing-qty { width: 76px; flex: none; }
+.ing-row .ing-unit { width: 96px; flex: none; }
+
+/* ---------- recipe detail modal ---------- */
+.recipe-detail-overlay {
+  z-index: 70;
+}
+
+.recipe-detail-modal {
+  width: min(640px, 100%);
+  max-height: 86vh;
+  overflow-y: auto;
+}
+
+.recipe-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.recipe-detail-close {
+  flex-shrink: 0;
+}
+
+.recipe-slideshow {
+  background: var(--surface-2);
+  border-radius: var(--radius-card);
+  padding: 16px;
+}
+
+.recipe-slideshow-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.recipe-slideshow-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.recipe-slideshow-indicator {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
 
 /* ---------- notifications ---------- */
-.notif-row {
-  display: flex; align-items: center; gap: 14px;
-  padding: 12px 0;
-  border-bottom: 1px dashed var(--line);
-}
-.notif-row:last-child { border-bottom: none; padding-bottom: 0; }
-.notif-row:first-of-type { padding-top: 0; }
 .notif-label { font-size: 14px; font-weight: 600; flex: 1; }
-.notif-desc { font-size: 12.5px; color: var(--ink-soft); font-weight: 400; }
 .notif-group-title {
   font-size: 11px; font-weight: 600;
   text-transform: uppercase; letter-spacing: .12em;
@@ -474,20 +737,68 @@ input { font: inherit; }
   margin-bottom: 10px;
 }
 
-/* ---------- spec footer (demo only) ---------- */
-.spec {
-  border-top: 1px dashed var(--line);
-  margin-top: 44px;
-  padding: 26px 0 0;
+/* ---------- toast stack ----------
+   Surface cards with a kind-colored spine; the close button is a quiet
+   icon that brightens on hover. Geometry lives in app.css. */
+.toast {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--ink-faint);
+  border-radius: var(--radius-btn);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  padding: 12px 12px 12px 14px;
+  font-size: 13.5px;
+  line-height: 1.45;
 }
-.spec h3 { font-size: 18px; margin-bottom: 4px; }
-.spec p { font-size: 13px; color: var(--ink-soft); max-width: 62ch; margin: 0 0 16px; }
-.spec-grid { display: flex; flex-wrap: wrap; gap: 14px 22px; margin-bottom: 18px; }
-.swatch { display: flex; flex-direction: column; gap: 6px; font-size: 11px; color: var(--ink-faint); }
-.swatch i {
-  width: 44px; height: 44px; border-radius: 13px;
-  background: var(--sw);
-  border: 1px solid var(--line-soft);
+.toast-success { border-left-color: var(--success); }
+.toast-error { border-left-color: var(--danger); }
+[data-mode="dark"] .toast { box-shadow: var(--glow); }
+
+.toast-message { overflow-wrap: anywhere; }
+
+.toast-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-btn);
+  background: transparent;
+  color: var(--ink-faint);
+  cursor: pointer;
+  transition:
+    color var(--motion-micro) var(--motion-ease-std),
+    background-color var(--motion-micro) var(--motion-ease-std);
 }
-.spec-meta { font-size: 12.5px; color: var(--ink-soft); display: flex; flex-wrap: wrap; gap: 6px 24px; }
-.spec-meta b { color: var(--ink); font-weight: 600; }
+.toast-close:hover {
+  color: var(--ink);
+  background: var(--surface-2);
+}
+.toast-close:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+/* ---------- skeleton placeholders ----------
+   surface-2 track with a light sweep; dark mode swaps the sweep for a
+   warm lantern sheen. The bar height/shape lives in app.css. */
+.skeleton { background: var(--surface-2); }
+.skeleton::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 253, 245, .6),
+    transparent
+  );
+}
+[data-mode="dark"] .skeleton::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(227, 177, 76, .16),
+    transparent
+  );
+}

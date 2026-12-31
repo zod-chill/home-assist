@@ -1,0 +1,270 @@
+/* motion.css · the app's motion layer.
+   Tokens, keyframes and reduced-motion handling for every animation in the
+   app. Imported after the active theme (styles/themes/timber.css) so the
+   theme's static styles land first; this file only adds motion. Colors stay
+   in the theme, geometry stays in app.css. Nothing here hardcodes a
+   duration or easing that a token already covers. */
+
+:root {
+  /* durations */
+  --motion-micro: 120ms;   /* press feedback, tiny state flips */
+  --motion-state: 200ms;   /* hover/focus/active state transitions */
+  --motion-enter: 320ms;   /* entrances: modals, rows, toasts, views */
+  --motion-exit: 180ms;    /* exits and fades */
+  --motion-stagger: 45ms;  /* per-item delay in staggered lists */
+  /* easings */
+  --motion-spring: cubic-bezier(.2, 1.2, .4, 1);
+  --motion-ease-out: cubic-bezier(.16, 1, .3, 1);
+  --motion-ease-std: cubic-bezier(.4, 0, .2, 1);
+  /* distances */
+  --motion-lift: -1px;
+}
+
+/* ---------- keyframes ---------- */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pop {
+  0% { transform: scale(.6); }
+  60% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+@keyframes today-glow {
+  0% { opacity: 0; }
+  30% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes shimmer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(14px) scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes toast-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(8px) scale(.96); }
+}
+@keyframes toggle-rotate {
+  from { transform: rotate(20deg) scale(.5); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes view-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes slide-in {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(12px) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes step-in {
+  from { opacity: 0; transform: translateX(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- base control state transitions ----------
+   Every interactive control gets 120–200ms state transitions on the
+   transform/filter/opacity/color channels. Focus rings fade in through
+   outline-color/outline-offset instead of popping. */
+.field input,
+.field select,
+.field textarea,
+.ing-row input,
+.linkdrop input {
+  transition:
+    border-color var(--motion-state) var(--motion-ease-std),
+    background-color var(--motion-state) var(--motion-ease-std),
+    color var(--motion-state) var(--motion-ease-std),
+    outline-color var(--motion-state) var(--motion-ease-std),
+    outline-offset var(--motion-state) var(--motion-ease-std);
+}
+.recipe-row {
+  transition:
+    background-color var(--motion-state) var(--motion-ease-std),
+    transform var(--motion-micro) var(--motion-spring),
+    outline-color var(--motion-state) var(--motion-ease-std),
+    outline-offset var(--motion-state) var(--motion-ease-std);
+}
+
+/* ---------- press feedback (spring) ---------- */
+.mode-btn:active { transform: scale(.97); }
+.recipe-row:active { transform: scale(.99); }
+button.cal-chip:active { transform: scale(.96); }
+.cal-day[role="button"]:active { transform: scale(.97); }
+
+/* ---------- spring check ----------
+   The checkmark pops in when an item is checked (the pseudo-element only
+   exists while :checked, so the animation runs exactly on the flip). */
+.shop-item .item-check:checked::after {
+  animation: pop var(--motion-state) var(--motion-spring);
+}
+
+/* ---------- staggered mount-only entrances ----------
+   List rows and cards rise in sequence when their container mounts.
+   Delays cap at ten steps so long lists never wait too long. */
+.stagger > * {
+  animation: rise var(--motion-enter) var(--motion-ease-out) both;
+}
+.stagger > *:nth-child(2) { animation-delay: var(--motion-stagger); }
+.stagger > *:nth-child(3) { animation-delay: calc(var(--motion-stagger) * 2); }
+.stagger > *:nth-child(4) { animation-delay: calc(var(--motion-stagger) * 3); }
+.stagger > *:nth-child(5) { animation-delay: calc(var(--motion-stagger) * 4); }
+.stagger > *:nth-child(6) { animation-delay: calc(var(--motion-stagger) * 5); }
+.stagger > *:nth-child(7) { animation-delay: calc(var(--motion-stagger) * 6); }
+.stagger > *:nth-child(8) { animation-delay: calc(var(--motion-stagger) * 7); }
+.stagger > *:nth-child(9) { animation-delay: calc(var(--motion-stagger) * 8); }
+.stagger > *:nth-child(10) { animation-delay: calc(var(--motion-stagger) * 9); }
+.stagger > *:nth-child(n + 11) { animation-delay: calc(var(--motion-stagger) * 10); }
+
+/* ---------- one-time today glow ----------
+   A single 600ms ring pulse on the today cell when the month mounts. */
+.cal-day.is-today::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px var(--primary);
+  opacity: 0;
+  animation: today-glow 600ms var(--motion-ease-out) 1;
+  pointer-events: none;
+}
+
+/* ---------- modal rise-and-fade ----------
+   .overlay fades in; .modal rises and settles on the spring. The
+   keyframes live above; the theme points its animation shorthands here. */
+
+/* ---------- pointer-only card hover-lift ----------
+   Coarse pointers (touch) never lift; only fine pointers get the -1px
+   hover. The modal card is excluded so dialogs stay put. */
+@media (hover: hover) and (pointer: fine) {
+  .card:not(.modal) {
+    transition: transform var(--motion-state) var(--motion-spring);
+  }
+  .card:not(.modal):hover {
+    transform: translateY(var(--motion-lift));
+  }
+}
+
+/* ---------- inline message slide-in ----------
+   form-ok / form-error messages slide in from the left when they mount. */
+.form-ok,
+.form-error {
+  animation: slide-in var(--motion-enter) var(--motion-ease-out) both;
+}
+
+/* ---------- slideshow step entrance ----------
+   Each direction step slides in from the right when the slideshow key
+   changes, so Prev/Next reads as movement through the recipe. */
+.recipe-slideshow-step {
+  animation: step-in var(--motion-enter) var(--motion-ease-out) both;
+}
+
+/* ---------- toast stack ----------
+   Toasts rise in on the spring when they mount; .is-leaving plays the
+   exit and the store removes the node once it has fully played out. */
+.toast {
+  animation: toast-in var(--motion-enter) var(--motion-spring) both;
+}
+.toast.is-leaving {
+  animation: toast-out var(--motion-exit) var(--motion-ease-std) both;
+}
+
+/* ---------- skeleton shimmer ----------
+   The sweep rides a ::after band across the bar; the bar itself is
+   static so the placeholder never blinks. */
+.skeleton::after {
+  animation: shimmer 1400ms var(--motion-ease-std) infinite;
+}
+
+/* ---------- animated Daylight↔Lamplight toggle ----------
+   Both icons share one grid cell (app.css); the outgoing icon fades out
+   with a quarter-turn while the incoming one rotates in. */
+.mode-icons > svg {
+  transition:
+    opacity var(--motion-state) var(--motion-ease-std),
+    transform var(--motion-state) var(--motion-spring);
+}
+[data-mode="light"] .i-sun {
+  animation: toggle-rotate var(--motion-state) var(--motion-spring);
+}
+[data-mode="dark"] .i-moon {
+  animation: toggle-rotate var(--motion-state) var(--motion-spring);
+}
+
+/* ---------- view transitions ----------
+   The keyed wrapper in App.tsx animates the incoming view; when the
+   browser's View Transition API is available it gets the same duration. */
+.view-enter {
+  animation: view-in var(--motion-enter) var(--motion-ease-out) both;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--motion-enter);
+}
+
+/* ---------- reduced motion ----------
+   Collapse every animation to a single instant frame and cut the
+   transform/opacity/filter channels, but keep colour transitions so
+   state changes stay readable. Nothing may be left at opacity 0. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+  * {
+    transition-property:
+      background-color, color, border-color, outline-color, box-shadow,
+      fill, stroke !important;
+  }
+  .stagger > *,
+  .view-enter,
+  .form-ok,
+  .form-error,
+  .recipe-slideshow-step,
+  .toast,
+  .toast.is-leaving,
+  .modal,
+  .overlay,
+  .shop-item .item-check:checked::after {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .skeleton::after {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+  .cal-day.is-today::after {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+  .mode-icons > svg {
+    transition: none !important;
+    animation: none !important;
+  }
+  [data-mode="light"] .i-moon,
+  [data-mode="dark"] .i-sun {
+    transform: none !important;
+  }
+  .card:not(.modal):hover {
+    transform: none !important;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: .01ms !important;
+  }
+}

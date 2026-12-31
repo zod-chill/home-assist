@@ -1,13 +1,16 @@
 /* app.css · app-shell geometry for the React app.
    Pure geometry — every color, radius, shadow and font comes from the
-   active theme (styles/themes/timber.css). Ported from designs/demo.css,
-   which is not shipped. */
+   active theme (styles/themes/timber.css). Motion lives in
+   styles/motion.css. Ported from designs/demo.css, which is not shipped. */
 
 html { scroll-behavior: smooth; }
 
-/* mode toggle: the icon shows the current mode */
-[data-mode="light"] .i-moon { display: none; }
-[data-mode="dark"] .i-sun { display: none; }
+/* mode toggle: both icons share one grid cell; opacity crossfades them
+   (motion.css owns the transition and the rotate-in animation) */
+.mode-icons { display: grid; place-items: center; }
+.mode-icons > svg { grid-area: 1 / 1; }
+[data-mode="light"] .i-moon { opacity: 0; }
+[data-mode="dark"] .i-sun { opacity: 0; }
 
 .topbar-inner, .layout { width: 100%; max-width: 1120px; margin: 0 auto; }
 
@@ -40,9 +43,79 @@ html { scroll-behavior: smooth; }
 .section-head .section-sub { margin-bottom: 0; }
 .section-body { margin-top: 14px; }
 .stack > * + * { margin-top: 16px; }
+.section-head .section-add {
+  margin-left: auto;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 
 /* two-column grids */
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+
+/* recipe card grid: full-width, three square cards across */
+.recipe-cell { position: relative; }
+.recipe-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+/* toast stack: fixed bottom-right column, newest toast at the bottom;
+   the stack itself ignores pointers so only the toasts are clickable */
+.toast-stack {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+}
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: min(360px, calc(100vw - 40px));
+}
+.toast-message { flex: 1; min-width: 0; }
+.toast-close { flex-shrink: 0; }
+
+/* skeleton placeholders: stacked bars matching row geometry;
+   .skeleton-grid mirrors the recipe card grid (square cells, same gaps) */
+.skeleton-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  height: 44px;
+  border-radius: var(--radius-card);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+}
+.skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.skeleton-grid .skeleton {
+  height: auto;
+  aspect-ratio: 1;
+}
 
 /* calendar geometry */
 .cal {
@@ -50,21 +123,18 @@ html { scroll-behavior: smooth; }
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 8px;
 }
+/* the today-glow ring is an absolute ::after inset:0 over the cell */
+.cal-day { position: relative; }
 .cal-nav { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
 .cal-nav .cal-title { flex: 1; }
-
-/* notification list rows */
-.notif-info { flex: 1; min-width: 0; }
-.notif-meta {
-  display: flex; flex-wrap: wrap; align-items: center;
-  gap: 6px 10px; margin-top: 4px;
-}
 
 /* form fields */
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field .field-error { margin: 0; }
 .form-error { margin: 0; }
 .form-error ul { margin: 6px 0 0; padding-left: 18px; }
+.form-ok { margin: 0; }
+.ing-row { margin: 0; }
 
 /* avatar fallback for people whose accent has no named variant;
    the theme's .avatar.jared / .avatar.jordan (higher specificity) win */
@@ -75,12 +145,18 @@ html { scroll-behavior: smooth; }
   .layout { grid-template-columns: 1fr; gap: 22px; }
   .sidebar { position: static; flex-direction: column; }
   .nav { flex-direction: row; flex-wrap: wrap; gap: 6px; }
-  .nav a { padding: 8px 13px; }
+  .nav a { padding: 6px 9px; }
+  .recipe-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .skeleton-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 720px) {
   .grid-2 { grid-template-columns: 1fr; }
+  .recipe-grid { grid-template-columns: 1fr; }
+  .skeleton-grid { grid-template-columns: 1fr; }
   .cal { gap: 5px; }
   .cal-day { min-height: 84px; border-radius: 10px; }
   .cal-chip { font-size: 10px; padding: 3px 5px; }
   .cal-chip .t { display: none; }
+  .toast-stack { right: 12px; bottom: 12px; left: 12px; align-items: stretch; }
+  .toast { width: auto; }
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { CalendarDays, ShoppingCart, UtensilsCrossed, type LucideIcon } from 'lucide-react'
 import { endpoints } from '../lib/api'
 import type { PersonRead } from '../lib/types'
 import type { View } from '../App'
@@ -9,9 +10,10 @@ const FALLBACK_PEOPLE: PersonRead[] = [
   { id: 'jordan', name: 'Jordan', color: '', is_active: true },
 ]
 
-const NAV_ITEMS: { view: View; label: string }[] = [
-  { view: 'calendar', label: 'Calendar' },
-  { view: 'notifications', label: 'Notifications' },
+const NAV_ITEMS: { view: View; label: string; icon: LucideIcon }[] = [
+  { view: 'calendar', label: 'Calendar', icon: CalendarDays },
+  { view: 'recipes', label: 'Recipes', icon: UtensilsCrossed },
+  { view: 'shopping-list', label: 'Shopping list', icon: ShoppingCart },
 ]
 
 /** Theme avatar variant for a person, keyed off the seed names. */
@@ -24,7 +26,7 @@ function avatarVariant(name: string): string {
 
 /**
  * First letter, extended to two when another person shares the first letter,
- * so Jared → "J" and Jordan → "Jo" (as in designs/timber.html).
+ * so Jared → "J" and Jordan → "Jo" (Atelier theme rule).
  */
 function initials(name: string, otherNames: string[]): string {
   const trimmed = name.trim()
@@ -68,6 +70,7 @@ export function Sidebar({ view, onNavigate }: { view: View; onNavigate: (view: V
               onNavigate(item.view)
             }}
           >
+            <item.icon size={16} aria-hidden="true" />
             {item.label}
           </a>
         ))}

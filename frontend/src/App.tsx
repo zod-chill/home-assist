@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { Topbar } from './components/Topbar'
 import { Sidebar } from './components/Sidebar'
+import { ToastHost } from './components/Toast'
 import { CalendarScreen } from './screens/CalendarScreen'
-import { NotificationsScreen } from './screens/NotificationsScreen'
+import { RecipesScreen } from './screens/RecipesScreen'
+import { ShoppingListScreen } from './screens/ShoppingListScreen'
 
-/** The two views the shell switches between (no routing library). */
-export type View = 'calendar' | 'notifications'
+/** The views the shell switches between (no routing library). */
+export type View = 'calendar' | 'recipes' | 'shopping-list'
 
 function App() {
   const [view, setView] = useState<View>('calendar')
@@ -16,9 +18,20 @@ function App() {
       <div className="layout">
         <Sidebar view={view} onNavigate={setView} />
         <main className="content">
-          {view === 'calendar' ? <CalendarScreen /> : <NotificationsScreen />}
+          <div key={view} className="view-enter">
+            {view === 'calendar' ? (
+              <CalendarScreen />
+            ) : view === 'recipes' ? (
+              <RecipesScreen />
+            ) : (
+              <ShoppingListScreen />
+            )}
+          </div>
         </main>
       </div>
+      {/* toast stack lives outside the keyed wrapper so toasts survive
+          view switches; mounted exactly once here */}
+      <ToastHost />
     </>
   )
 }
