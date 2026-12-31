@@ -1,0 +1,44 @@
+[project]
+name = "home-assist-mcp"
+version = "0.1.0"
+description = "Home Assist MCP server — exposes household data to MCP clients over streamable HTTP"
+requires-python = ">=3.12"
+dependencies = [
+    "home-assist-backend",
+    "mcp<2",
+    "pydantic-settings>=2",
+]
+
+[tool.uv.sources]
+home-assist-backend = { path = "../backend", editable = true }
+
+[build-system]
+requires = ["uv_build>=0.9,<1.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "home_assist_mcp"
+module-root = "src"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.5",
+    "mypy>=1.10",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.12"
+warn_unused_ignores = true
+warn_redundant_casts = true
