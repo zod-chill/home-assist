@@ -20,8 +20,11 @@ from app.models.calendar_event import (
     CalendarEventStatus,
 )
 from app.models.person import Person
+from app.services import topic_service
 from app.services.notifications import NotFoundError
 from app.services.notifications import ValidationError as ServiceValidationError
+from app.services.search import SearchResult
+from app.services.topic_service import TopicNameTakenError, TopicNotFoundError
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
 from pydantic import ValidationError as PydanticValidationError
@@ -105,6 +108,10 @@ def test_create_server_registers_all_tools(server: FastMCP):
         "delete_notification",
         "list_calendar_events",
         "send_test_sms",
+        "list_topics",
+        "create_topic",
+        "run_topic",
+        "list_topic_summaries",
     }
 
 
@@ -225,3 +232,122 @@ def test_send_test_sms_with_fake_provider(server: FastMCP):
     result = _call_tool(server, "send_test_sms", {"to": "+12015550123", "body": "hello"})
     assert result["ok"] is True
     assert result["error"] is None
+
+
+class _FakeSearchProvider:
+    """Minimal ``SearchProvider`` returning canned results."""
+
+    name = "fake"
+
+    def __init__(self, results: list[SearchResult]) -> None:
+        self._results = results
+
+    def search(self, query: str, max_results: int) -> list[SearchResult]:
+        return list(self._results[:max_results])
+
+
+def test_create_then_list_topics_round_trip(server: FastMCP):
+    created = _call_tool(
+        server,
+        "create_topic",
+        {"name": "Rain watch", "query": "rain forecast bay area"},
+    )
+    assert created["name"] == "Rain watch"
+    assert created["tolerance"] == "moderate"
+    assert created["next_run_at"] is not None
+
+    topics = _call_list_tool(server, "list_topics")
+    assert [topic["id"] for topic in topics] == [created["id"]]
+
+
+def test_create_topic_duplicate_name_is_tool_error(server: FastMCP):
+    _call_tool(server, "create_topic", {"name": "Rain watch", "query": "rain"})
+    with pytest.raises(ToolError) as excinfo:
+        _call_tool(server, "create_topic", {"name": "Rain watch", "query": "snow"})
+    assert isinstance(excinfo.value.__cause__, TopicNameTakenError)
+
+
+def test_run_topic_stores_summaries_and_dedupes(server: FastMCP, monkeypatch: pytest.MonkeyPatch):
+    created = _call_tool(
+        server,
+        "create_topic",
+        {"name": "Rain watch", "query": "rain forecast bay area"},
+    )
+    provider = _FakeSearchProvider(
+        [
+            SearchResult(
+                title="Heavy rain expected",
+                snippet="Rain all week across the bay area.",
+                link="https://example.com/rain",
+                source="example.com",
+            )
+        ]
+    )
+    monkeypatch.setattr(topic_service, "get_search_provider", lambda: provider)
+    monkeypatch.setattr(
+        topic_service, "_default_summarizer", lambda title, snippet: (title, "A rainy week ahead.")
+    )
+
+    first = _call_tool(server, "run_topic", {"topic_id": created["id"]})
+    assert first["searched"] == 1
+    assert first["stored"] == 1
+    assert first["duplicates"] == 0
+
+    second = _call_tool(server, "run_topic", {"topic_id": created["id"]})
+    assert second["stored"] == 0
+    assert second["duplicates"] == 1
+
+
+def test_run_topic_unknown_id_is_tool_error(server: FastMCP):
+    with pytest.raises(ToolError) as excinfo:
+        _call_tool(server, "run_topic", {"topic_id": str(uuid.uuid4())})
+    assert isinstance(excinfo.value.__cause__, TopicNotFoundError)
+
+
+def test_list_topic_summaries_with_limit(server: FastMCP, monkeypatch: pytest.MonkeyPatch):
+    created = _call_tool(
+        server,
+        "create_topic",
+        {"name": "Rain watch", "query": "rain forecast bay area"},
+    )
+    provider = _FakeSearchProvider(
+        [
+            SearchResult(
+                title="Heavy rain expected",
+                snippet="Rain all week across the bay area.",
+                link="https://example.com/rain",
+                source="example.com",
+            ),
+            SearchResult(
+                title="Storms overnight",
+                snippet="Thunderstorms roll through the bay area.",
+                link="https://example.com/storm",
+                source="example.com",
+            ),
+            SearchResult(
+                title="Clear skies Friday",
+                snippet="No rain expected for the bay area.",
+                link="https://example.com/clear",
+                source="example.com",
+            ),
+        ]
+    )
+    monkeypatch.setattr(topic_service, "get_search_provider", lambda: provider)
+    monkeypatch.setattr(
+        topic_service, "_default_summarizer", lambda title, snippet: (title, snippet)
+    )
+
+    run = _call_tool(server, "run_topic", {"topic_id": created["id"]})
+    assert run["stored"] == 3
+
+    summaries = _call_list_tool(
+        server, "list_topic_summaries", {"topic_id": created["id"], "limit": 2}
+    )
+    assert len(summaries) == 2
+    assert all(summary["topic_id"] == created["id"] for summary in summaries)
+
+
+def test_list_topic_summaries_unknown_topic_is_tool_error(server: FastMCP):
+    with pytest.raises(ToolError) as excinfo:
+        _call_list_tool(server, "list_topic_summaries", {"topic_id": str(uuid.uuid4())})
+    assert isinstance(excinfo.value.__cause__, TopicNotFoundError)

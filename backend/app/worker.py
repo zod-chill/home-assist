@@ -1,15 +1,18 @@
-"""Background notification worker — the cron-type delivery process.
+"""Background worker — the cron-type delivery and topic-search process.
 
-Polls ``calendar_events`` for due ``pending`` occurrences and delivers them
-by SMS through the provider-agnostic :class:`~app.services.sms.SmsSender`.
-Runs as its own process next to the API (``python -m app.worker``, or
-``make worker`` for development).
+Polls two due-sets every tick: ``calendar_events`` for due ``pending``
+occurrences (delivered by SMS through the provider-agnostic
+:class:`~app.services.sms.SmsSender`) and ``topic`` rows for due topics
+(searched, summarized, and stored by
+:func:`app.services.topic_service.process_due_topics`). Runs as its own
+process next to the API (``python -m app.worker``, or ``make worker`` for
+development).
 
-The poll path is the ``(status, starts_at)`` index on ``calendar_event``.
-Claims are made with a conditional UPDATE (``status='pending'`` only), so
-two workers polling at the same time can never double-send the same event:
-the claim flips due events to ``sent`` in place, and a concurrent worker's
-identical claim matches no ``pending`` rows.
+The poll path is the ``(status, starts_at)`` index on ``calendar_event``
+and the ``(enabled, next_run_at)`` index on ``topic``. Claims are made
+with conditional UPDATEs, so two workers polling at the same time can
+never double-send an event or double-run a topic: the claim flips due
+rows in place, and a concurrent worker's identical claim matches no rows.
 """
 
 import logging
@@ -29,6 +32,7 @@ from app.core.logging import configure_logging
 from app.models.calendar_event import CalendarEvent, CalendarEventStatus
 from app.models.notification import Notification
 from app.services.sms import SmsSender, get_sms_sender
+from app.services.topic_service import process_due_topics
 
 logger = logging.getLogger(__name__)
 
@@ -203,9 +207,11 @@ def process_due_events(session: Session, sender: SmsSender) -> int:
 def _run_poll_loop(stop_event: threading.Event, poll_seconds: float, sender: SmsSender) -> None:
     """Run poll ticks until ``stop_event`` is set.
 
-    Each tick gets a fresh session. The in-flight batch is always finished
-    (every claimed event finalized to ``sent`` or ``failed``) before the
-    loop exits, so a stop never leaves an event in a non-terminal state.
+    Each tick gets a fresh session and does both due-sets: notification
+    events first, then due topics. The in-flight batch is always finished
+    (every claimed event finalized to ``sent`` or ``failed``, every claimed
+    topic run) before the loop exits, so a stop never leaves work in a
+    non-terminal state.
 
     Args:
         stop_event: Set to request a graceful stop.
@@ -216,6 +222,7 @@ def _run_poll_loop(stop_event: threading.Event, poll_seconds: float, sender: Sms
         session = SessionLocal()
         try:
             process_due_events(session, sender)
+            process_due_topics(session)
         finally:
             session.close()
         stop_event.wait(poll_seconds)
@@ -242,8 +249,9 @@ def main() -> None:
     """Run the worker poll loop until SIGTERM or SIGINT.
 
     Installs graceful-shutdown handlers, then ticks
-    :func:`process_due_events` every ``WORKER_POLL_SECONDS``. On a signal,
-    the in-flight batch is finalized before the process exits.
+    :func:`process_due_events` and :func:`process_due_topics` every
+    ``WORKER_POLL_SECONDS``. On a signal, the in-flight batch is finalized
+    before the process exits.
     """
     configure_logging()
     settings = get_settings()
@@ -252,9 +260,10 @@ def main() -> None:
     signal.signal(signal.SIGINT, _make_stop_handler(stop_event))
     sender = get_sms_sender()
     logger.info(
-        "worker starting (poll_seconds=%s, sms_provider=%s)",
+        "worker starting (poll_seconds=%s, sms_provider=%s, search_provider=%s)",
         settings.worker_poll_seconds,
         settings.sms_provider,
+        settings.search_provider,
     )
     try:
         _run_poll_loop(stop_event, settings.worker_poll_seconds, sender)

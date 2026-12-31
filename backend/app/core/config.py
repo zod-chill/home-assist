@@ -14,6 +14,7 @@ DEFAULT_TWILIO_AUTH_TOKEN = ""
 DEFAULT_WORKER_POLL_SECONDS = 30
 DEFAULT_LLM_URL = "http://192.168.86.78:8080/v1"
 DEFAULT_LLM_MODEL = "claude-local"
+DEFAULT_SEARCH_PROVIDER = "duckduckgo"
 
 
 class Settings(BaseSettings):
@@ -27,6 +28,8 @@ class Settings(BaseSettings):
     ``twilio_auth_token``) all default so the app boots with zero external
     credentials; only sending fails. See
     ``docs/01-sms-provider-decision.md`` for the provider choice.
+    ``search_provider`` names the web-search backend the topic scheduler
+    queries (``duckduckgo`` by default, no API key needed).
     """
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
@@ -41,6 +44,7 @@ class Settings(BaseSettings):
     worker_poll_seconds: int = DEFAULT_WORKER_POLL_SECONDS
     llm_url: str = DEFAULT_LLM_URL
     llm_model: str = DEFAULT_LLM_MODEL
+    search_provider: str = DEFAULT_SEARCH_PROVIDER
 
 
 @lru_cache

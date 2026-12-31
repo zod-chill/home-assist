@@ -1,14 +1,15 @@
 """FastMCP server exposing home data over the service layer.
 
-Wraps the notification, calendar, and people services as MCP tools so an
-MCP client (e.g. OpenCode) can read and manage household notifications
+Wraps the notification, calendar, people, and topic-search services as MCP
+tools so an MCP client (e.g. OpenCode) can read and manage household data
 without knowing about SQLAlchemy or the HTTP API.
 
 Tools are thin: input parsing and validation live in the Pydantic schemas
 (``app.schemas.notifications``), business logic lives in
-``app.services.notifications`` and ``app.services.sms``. Service errors
-(``NotFoundError``, ``ValidationError``) propagate out of the tool and are
-surfaced to the client as tool errors, never as silent success.
+``app.services.notifications``, ``app.services.sms``, and
+``app.services.topic_service``. Service errors (``NotFoundError``,
+``ValidationError``) propagate out of the tool and are surfaced to the
+client as tool errors, never as silent success.
 
 Run with ``python -m home_assist_mcp`` (streamable-HTTP transport, reachable
 from the home network) or construct one in-process with ``create_server()``.
@@ -19,8 +20,10 @@ from datetime import date
 from typing import Any, Literal
 from uuid import UUID
 
+from app.models.topic import TopicTolerance
 from app.schemas.notifications import NotificationCreate, NotificationUpdate
 from app.services import notifications as notification_service
+from app.services import topic_service
 from app.services.sms import get_sms_sender
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
@@ -30,9 +33,10 @@ from home_assist_mcp.db import session_scope
 
 INSTRUCTIONS = (
     "Home Assist household data: notifications (recurring reminders with "
-    "SMS delivery), calendar events, and people. Use list_notifications to "
-    "see what is scheduled, create/update/delete to manage it, and "
-    "list_calendar_events to see the delivery timeline."
+    "SMS delivery), calendar events, people, and topic searches. Use "
+    "list_notifications to see what is scheduled, create/update/delete to "
+    "manage it, list_calendar_events to see the delivery timeline, and "
+    "list_topics/create_topic/run_topic to manage and run topic searches."
 )
 
 
@@ -238,6 +242,89 @@ def create_server() -> FastMCP:
         """
         result = get_sms_sender().send(to, body)
         return asdict(result)
+
+    @mcp.tool()
+    def list_topics() -> list[dict[str, Any]]:
+        """List all topics, newest first.
+
+        Returns:
+            One entry per topic with name, query, tolerance, schedule,
+            and last/next run timestamps.
+        """
+        with session_scope() as session:
+            topics = topic_service.list_topics(session)
+        return [topic.model_dump(mode="json") for topic in topics]
+
+    @mcp.tool()
+    def create_topic(
+        name: str,
+        query: str,
+        tolerance: Literal["low", "moderate", "high"] = "moderate",
+        interval_hours: int = 3,
+        enabled: bool = True,
+    ) -> dict[str, Any]:
+        """Create a topic and schedule its first run.
+
+        An enabled topic is due immediately; a disabled topic waits
+        until it is enabled.
+
+        Args:
+            name: Unique display name.
+            query: The search query text.
+            tolerance: Noise-tolerance profile: ``"low"`` (strict),
+                ``"moderate"`` (default), or ``"high"`` (permissive).
+            interval_hours: Schedule cadence in hours (1–720).
+            enabled: Whether the scheduler runs this topic.
+
+        Returns:
+            The created topic including ``next_run_at``.
+        """
+        with session_scope() as session:
+            created = topic_service.create_topic(
+                session,
+                name=name,
+                query=query,
+                tolerance=TopicTolerance(tolerance),
+                interval_hours=interval_hours,
+                enabled=enabled,
+            )
+        return created.model_dump(mode="json")
+
+    @mcp.tool()
+    def run_topic(topic_id: str) -> dict[str, Any]:
+        """Run a topic now, independent of its schedule.
+
+        Searches, filters by the topic's tolerance profile, summarizes,
+        dedupes against stored summaries, and stores the survivors. The
+        topic's ``last_run_at`` and ``next_run_at`` are updated.
+
+        Args:
+            topic_id: UUID of the topic to run.
+
+        Returns:
+            Outcome counts: ``topic_id``, ``searched``, ``stored``,
+            ``duplicates``, and ``filtered``.
+        """
+        with session_scope() as session:
+            topic = topic_service.get_topic_orm(session, topic_id)
+            result = topic_service.run_topic(session, topic)
+        return result.model_dump(mode="json")
+
+    @mcp.tool()
+    def list_topic_summaries(topic_id: str, limit: int = 100) -> list[dict[str, Any]]:
+        """List a topic's stored summaries, newest first.
+
+        Args:
+            topic_id: UUID of the topic.
+            limit: Maximum rows to return (clamped to 1–500).
+
+        Returns:
+            One entry per summary with title, summary, source, link,
+            relevance, and created_at.
+        """
+        with session_scope() as session:
+            summaries = topic_service.list_topic_summaries(session, topic_id, limit)
+        return [summary.model_dump(mode="json") for summary in summaries]
 
     return mcp
 

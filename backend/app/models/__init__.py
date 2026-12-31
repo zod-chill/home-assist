@@ -10,6 +10,7 @@ from app.models.notification_recipient import NotificationRecipient
 from app.models.person import Person
 from app.models.recipe import Recipe, RecipeIngredient
 from app.models.shopping_list_item import ShoppingListItem
+from app.models.topic import Topic, TopicSummary, TopicTolerance
 
 __all__ = [
     "CalendarEvent",
@@ -22,4 +23,7 @@ __all__ = [
     "RecipeIngredient",
     "Recurrence",
     "ShoppingListItem",
+    "Topic",
+    "TopicSummary",
+    "TopicTolerance",
 ]
