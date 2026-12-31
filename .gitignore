@@ -33,3 +33,7 @@ Thumbs.db
 
 # Build output
 frontend/dist/
+
+# Workspace reference material, not part of this repo
+terminal-velocity/
+dummy_method.py
