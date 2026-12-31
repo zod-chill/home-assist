@@ -14,17 +14,20 @@ commit.
 | `backend/app/models/` | SQLAlchemy 2.0 ORM models |
 | `backend/app/schemas/` | Pydantic 2 request/response schemas |
 | `backend/app/services/` | Business logic — the **only** layer that talks to both the DB and HTTP/MCP consumers |
-| `backend/app/worker.py` | Background polling/delivery worker (`python -m app.worker`) |
-| `backend/app/mcp_server.py` | MCP server (FastMCP, stdio transport) over the service layer |
+| `backend/app/worker.py` | Background polling/delivery worker (`python -m app.worker`) — delivers due calendar events and runs due topics |
 | `backend/tests/` | pytest test suite |
 | `backend/scripts/` | One-off operational scripts (data seeding) |
 | `backend/alembic/` | Alembic migration config and versions |
-| `frontend/` | Vite + React 18 + TypeScript app (Timber theme; dev proxy `/api` → `:8000`) |
+| `mcp/` | MCP service package `home_assist_mcp` (FastMCP, streamable-HTTP transport) wrapping the backend service layer |
+| `mcp/src/home_assist_mcp/` | `server.py` (the 11 tools), `config.py` (`MCP_` settings), `db.py` (own engine + session scope) |
+| `mcp/tests/` | pytest suite |
+| `mcp/Dockerfile` | Built from the repo root — the package depends on `home-assist-backend` at `../backend` |
+| `frontend/` | Vite + React 18 + TypeScript app (Vaporwave theme; dev proxy `/api` → `:8000`) |
 | `frontend/src/components/` | Reusable React components |
 | `frontend/src/screens/` | Top-level screens/pages |
 | `frontend/src/lib/` | Non-UI code (API client, hooks, utilities) |
-| `frontend/src/styles/` | `app.css` (app-shell geometry only), `themes/timber.css` (the active theme: tokens + component classes), `themes/atelier.css` (unused alternative), `motion.css` (`--motion-*` tokens + keyframes), `tailwind.css` (the Tailwind entry) |
-| `plans/` | Implementation plans, `NN-name.md` (3-digit zero-padded) |
+| `frontend/src/styles/` | `app.css` (app-shell geometry only), `themes/vaporwave.css` (the only theme: tokens + component classes), `motion.css` (`--motion-*` tokens + keyframes), `tailwind.css` (the Tailwind entry) |
+| `finished_plans/` | Archive of completed implementation plans |
 | `docs/` | Decision docs and setup guides, `NN-topic-*.md` |
 | `themes/` | Root-level mockup design sources (conservatory.css, kiln.css, timber.css) — unreferenced by the app |
 | `designs/` | HTML mockups — **reference only**, not shipped with the app |
@@ -94,15 +97,14 @@ Rules:
   `frontend/src/App.tsx` and `NAV_ITEMS` in
   `frontend/src/components/Sidebar.tsx`.
 - Styles use **theme tokens only** (`var(--...)`); no raw hex colors in
-  component files. Tokens and component classes live in the active theme,
-  `frontend/src/styles/themes/timber.css`; `frontend/src/styles/app.css`
-  carries geometry only and must stay color-free. Motion timings and
-  keyframes live in `frontend/src/styles/motion.css` behind the
-  `--motion-*` tokens.
+  component files. Tokens and component classes live in the only theme,
+  `frontend/src/styles/themes/vaporwave.css`;
+  `frontend/src/styles/app.css` carries geometry only and must stay
+  color-free. Motion timings and keyframes live in
+  `frontend/src/styles/motion.css` behind the `--motion-*` tokens.
 - Theme changes go in the theme file, not in components or `app.css`. The
-  unused `themes/atelier.css` alternative stays in the tree for CSS-import
-  swaps; the root-level `themes/*.css` mockup sources are kept for
-  reference only — do not import them into the app.
+  root-level `themes/*.css` mockup sources (conservatory, kiln, timber)
+  are kept for reference only — do not import them into the app.
 - `frontend/src/lib/types.ts` mirrors the backend's Pydantic schemas — keep
   the two in sync in the same commit.
 - Screens that mutate shared data stay in sync through the refresh bus in
@@ -128,7 +130,8 @@ Rules:
 ## 5. Plans & docs conventions
 
 - Implementation plans: `plans/NN-name.md`, where `NN` is 3-digit
-  zero-padded (e.g. `plans/012-foo.md`).
+  zero-padded (e.g. `plans/012-foo.md`); completed plans are archived
+  under `finished_plans/`.
 - Decision docs: `docs/NN-topic-decision.md` (same 3-digit zero-padded
   numbering).
 - Decision docs record a choice, the alternatives considered, and the
@@ -145,22 +148,33 @@ Rules:
 
 A change is not done until:
 
-- **Backend:** `ruff check` passes, `ruff format --check` passes, and
-  `mypy` passes.
-- **Frontend:** `npm run typecheck` passes, `npm run lint` passes, and
-  `npm test` passes. Lint currently reports exactly three pre-existing
-  `react(set-state-in-effect)` warnings (RecipesScreen, CalendarScreen,
-  ShoppingListScreen) — known and out of scope; they are not new and must
-  not be silenced without discussion.
-- Relevant tests pass (`pytest` for backend changes, `vitest` for frontend
-  changes).
+- **Backend** (run from `backend/`): `uv run pytest`, `uv run ruff
+  check`, `uv run ruff format --check`, and `uv run mypy` all pass.
+- **MCP** (run from `mcp/`): the same four — `uv run pytest`, `uv run
+  ruff check`, `uv run ruff format --check`, `uv run mypy`.
+- **Frontend** (run from `frontend/`): `npm test`, `npm run lint`
+  (oxlint), `npm run typecheck` (tsc), and `npm run build` all pass. If
+  `npm` is not on your PATH, use the fallback the Makefile uses:
+  `/home/onthemove/.local/nodejs/bin/npm`. Lint currently reports
+  exactly three pre-existing `react(set-state-in-effect)` warnings
+  (RecipesScreen, CalendarScreen, ShoppingListScreen) — known and out of
+  scope; they are not new and must not be silenced without discussion.
 - Every new public function, class, and module has the docstring required by
   §2.
+- **Ownership boundaries:** artisan owns `frontend/`; foundry owns
+  `backend/`, `db/`, and `mcp/`. Changes outside your subtree go through
+  the owning specialist.
+- **Shared test database:** the backend and MCP pytest suites both use
+  the dedicated `test_home_assist` database — never run them
+  concurrently.
 
 ## 8. Testing conventions
 
 - Framework: pytest, run from `backend/`.
 - Test files: `test_*.py` under `backend/tests/`.
+- The MCP suite uses the same framework, run from `mcp/`, with test
+  files `test_*.py` under `mcp/tests/`. It shares the backend's
+  `test_home_assist` database — never run the two suites concurrently.
 - Test function names: `test_<subject>_<condition>_<expected>`, e.g.
   `test_create_notification_recurring_expands_occurrences`.
 - **Test business logic at the service layer**, not only through HTTP —

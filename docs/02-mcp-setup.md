@@ -1,85 +1,100 @@
 # MCP Server Setup
 
-The backend ships an MCP (Model Context Protocol) server that exposes the
-household data — people, notifications, calendar events, and a test SMS
-sender — to any MCP client (OpenCode, Claude Desktop, etc.) over stdio.
-It lives in `backend/app/mcp_server.py` and is a thin wrapper over the same
-service layer the HTTP API uses, so behavior, validation, and errors match
-the API exactly.
+The household data is exposed over MCP (Model Context Protocol) by the
+`mcp/` service — the `home_assist_mcp` package — which wraps the same
+service layer the HTTP API uses (`app.services.notifications`,
+`app.services.calendar`, `app.services.people`, `app.services.sms`,
+`app.services.topic_service`). It speaks the **streamable-HTTP**
+transport and is reachable from the home network; the old stdio server
+(`backend/app/mcp_server.py`) has been deleted.
 
-## 1. Run the server manually
+## 1. Run the server
 
-The server speaks JSON-RPC over stdin/stdout, so running it in a terminal
-just blocks waiting for a client — it is meant to be launched *by* an MCP
-client, not used interactively.
+- **Containers:** `make up` starts the `mcp` service (image
+  `home-assist-mcp`, built from the repo root via `mcp/Dockerfile`) on
+  port 8081, waiting for the backend to be healthy.
+- **Dev:** `make mcp` (equivalently `cd mcp && uv run python -m
+  home_assist_mcp`) runs it on the host against the same Postgres.
+
+Prerequisites for the dev path: Postgres up (`make db-up`) and migrated
+(the backend container migrates on startup; on the host run
+`./db/migrate.sh`).
+
+## 2. Connect a client
+
+The endpoint is `http://<host>:8081/mcp` — on the home network,
+`http://192.168.86.79:8081/mcp`.
+
+The streamable-HTTP transport requires the `Accept` header to list both
+media types. A bare POST without it is rejected with **406 Not
+Acceptable**:
 
 ```bash
-make mcp
-# or, equivalently:
-cd backend && uv run python -m app.mcp_server
+curl -X POST http://192.168.86.79:8081/mcp \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}'
 ```
 
-Prerequisites: Postgres up (`make db-up`) and the database migrated
-(`make db-up` runs the baseline; see the main README). The server reads the
-same `backend/.env` the API and worker use.
+Any MCP client that speaks streamable-HTTP (OpenCode, the official
+`mcp` Python/TypeScript SDKs, Claude Desktop) handles this header itself;
+you only meet the 406 when hand-rolling requests.
 
-## 2. Database connectivity (env vars)
+### desk-agent connection
 
-The MCP server uses `app.core.config.Settings`, which reads environment
-variables (or a local `backend/.env` file, mirroring `backend/.env.example`):
+The desk-agent client (`thinking/desk-agent/03-mcp-integration.md`)
+connects over streamable-HTTP with the official `mcp` Python SDK. Point
+it at the service with:
 
-| Env var | Required | Default | Purpose |
-|---|---|---|---|
-| `DATABASE_URL` | yes (in practice) | `postgresql+psycopg://home_assist:home_assist@localhost:5432/home_assist` | Postgres DSN for the MCP server's read/write access |
-| `SMS_PROVIDER` | no | `fake` | `fake` (no-op, logs) or `twilio`; used by the `send_test_sms` tool |
-| `SMS_FROM` | for real sends | empty | Sender number in E.164 format |
-| `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` | for real sends | empty | Twilio credentials; see `docs/01-sms-provider-setup.md` |
-
-Everything else (`CORS_ORIGINS`, `APP_VERSION`, `WORKER_POLL_SECONDS`) is
-ignored by the MCP server. If you point the server at a non-default
-Postgres, set `DATABASE_URL` in the client's env block (below) or in
-`backend/.env`.
-
-## 3. Configure an MCP client (stdio)
-
-Standard stdio client config. `cd backend && uv run python -m app.mcp_server`
-keeps the server inside the project's `uv` environment; `env` passes the DB
-DSN (and SMS settings, if you want real test sends) through.
-
-```json
-{
-  "mcpServers": {
-    "home-assist": {
-      "command": "uv",
-      "args": ["run", "--directory", "/absolute/path/to/this/repo/backend", "python", "-m", "app.mcp_server"],
-      "env": {
-        "DATABASE_URL": "postgresql+psycopg://home_assist:home_assist@localhost:5432/home_assist",
-        "SMS_PROVIDER": "fake"
-      }
-    }
-  }
-}
+```
+DESK_MCP_URL=http://192.168.86.79:8081/mcp
 ```
 
-Notes:
+## 3. Tools (11)
 
-- **OpenCode** (`.opencode/opencode.json`): add the `home-assist` entry under
-  `"mcp"` (same shape as above).
-- **Claude Desktop** (`claude_desktop_config.json`): add the same entry under
-  `mcpServers`.
-- If `backend/.env` already holds your `DATABASE_URL`, you can drop it from
-  the `env` block — `Settings` reads the `.env` file automatically.
-- `uv` must be on the client's `PATH` (or use its absolute path). `--directory`
-  points `uv` at the `backend/` project so the right virtualenv is used.
-
-## 4. Tools
-
-| Tool | Description |
+| Tool | What it does |
 |---|---|
-| `list_people` | List household people ordered by name (id, name, color, is_active). |
-| `list_notifications` | List notifications (upcoming or past) with schedule, recipients, and upcoming occurrences. |
-| `create_notification` | Create a notification and queue its pending delivery events; validates recurrence, end date, and phone numbers. |
-| `update_notification` | Partially update a notification; changing schedule fields regenerates future pending events. |
-| `delete_notification` | Delete a notification and its future pending events (sent/failed events kept as history). |
-| `list_calendar_events` | List calendar events starting within an inclusive day range, ordered by start time. |
-| `send_test_sms` | Send a test SMS through the configured provider; provider errors come back in the result, never as a failed call. |
+| `list_people` | List household people ordered by name |
+| `list_notifications` | List notifications ordered by scheduled time |
+| `create_notification` | Create a notification and queue its pending delivery events |
+| `update_notification` | Partially update a notification |
+| `delete_notification` | Delete a notification and its future pending events |
+| `list_calendar_events` | List calendar events starting within a day range |
+| `send_test_sms` | Send a test SMS through the configured provider |
+| `list_topics` | List all topics, newest first |
+| `create_topic` | Create a topic and schedule its first run |
+| `run_topic` | Run a topic now, independent of its schedule |
+| `list_topic_summaries` | List a topic's stored summaries, newest first |
+
+Tools are thin: validation lives in the Pydantic schemas
+(`app.schemas.notifications`), logic in the services. Service errors
+(`NotFoundError`, `ValidationError`) surface to the client as tool
+errors, never as silent success.
+
+## 4. Configuration (env vars)
+
+Settings load from the environment with the `MCP_` prefix (and a local
+`.env` in `mcp/`), mirroring `mcp/src/home_assist_mcp/config.py`:
+
+| Env var | Default | Purpose |
+|---|---|---|
+| `MCP_DATABASE_URL` | `postgresql+psycopg://home_assist:home_assist@localhost:5432/home_assist` | Postgres connection — the same database the backend uses; compose sets it to the `db` service |
+| `MCP_HOST` | `0.0.0.0` | Bind address — every interface, so the LAN can reach it |
+| `MCP_PORT` | `8081` | Listen port |
+| `MCP_STREAMABLE_HTTP_PATH` | `/mcp` | Endpoint path |
+| `MCP_ALLOWED_HOSTS` | `["localhost:*", "127.0.0.1:*"]` | Hosts accepted by DNS-rebinding protection |
+| `MCP_ALLOWED_ORIGINS` | `["*"]` | Origins accepted by DNS-rebinding protection |
+| `MCP_ENABLE_DNS_REBINDING_PROTECTION` | `false` | Off by default; only matters when a public reverse proxy can reach the server — turn it on and narrow hosts/origins if so |
+
+List-valued settings are JSON when set via the environment, e.g.
+`MCP_ALLOWED_HOSTS='["home-assist.local"]'`.
+
+## 5. Tests
+
+```bash
+cd mcp && uv run pytest   # 18 tests
+```
+
+The MCP suite shares the dedicated `test_home_assist` database with the
+backend suite — **never run the two pytest suites concurrently**; they
+would drop each other's schema.
