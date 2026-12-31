@@ -28,6 +28,7 @@ import {
   WEEKDAYS,
 } from '../lib/calendar';
 import { isValidE164 } from '../lib/phone';
+import { personVariant } from '../lib/people';
 import { notifyRefresh, subscribeRefresh } from '../lib/refresh';
 import type { CalendarEventRead, PersonRead, Recurrence } from '../lib/types';
 import { Skeleton } from '../components/Skeleton';
@@ -37,12 +38,11 @@ import { pushToast } from '../components/toastStore';
 function chipVariant(event: CalendarEventRead, people: PersonRead[]): string {
   if (event.kind === 'personal') return 'both';
   if (!event.color) return 'both';
-  const person = people.find(
+  const index = people.findIndex(
     (p) => p.color.toLowerCase() === event.color!.toLowerCase(),
   );
-  if (!person) return 'both';
-  const name = person.name.trim().toLowerCase();
-  return name === 'jared' ? 'jared' : name === 'jordan' ? 'jordan' : 'both';
+  if (index < 0) return 'both';
+  return personVariant(index) || 'both';
 }
 
 /** Flatten a thrown error into a headline plus optional detail lines. */

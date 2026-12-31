@@ -137,7 +137,7 @@ html { scroll-behavior: smooth; }
 .ing-row { margin: 0; }
 
 /* avatar fallback for people whose accent has no named variant;
-   the theme's .avatar.jared / .avatar.jordan (higher specificity) win */
+   the theme's .avatar.person-a / .avatar.person-b (higher specificity) win */
 .avatar { background: var(--primary); }
 
 /* topics geometry */

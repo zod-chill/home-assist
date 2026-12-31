@@ -17,7 +17,7 @@ export type NotificationStatus = 'upcoming' | 'past';
 export interface PersonRead {
   id: string;
   name: string;
-  /** Hex accent color from the Timber theme (e.g. the --jared token). */
+  /** Hex accent color used to tint this person's calendar chips (e.g. --person-a). */
   color: string;
   is_active: boolean;
 }

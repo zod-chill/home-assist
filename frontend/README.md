@@ -103,8 +103,8 @@ See the [root README](../README.md) for the full project docs.
   `--accent #c2186e`, flat (no glow). Dark: neon void `--bg #0b0618`,
   surfaces `#1e1040`, neon aqua `--primary #64f4e0` and magenta
   `--accent #ff2e97`, plus a soft neon halo (`--glow`). Person colors:
-  Jared peach `#ffb8a5` (dark) / burnt peach `#9c4d16` (light); Jordan
-  cyan `#2de2e6` (dark) / deepened cyan `#0e6e73` (light).
+  person-a peach `#ffb8a5` (dark) / burnt peach `#9c4d16` (light);
+  person-b cyan `#2de2e6` (dark) / deepened cyan `#0e6e73` (light).
 - Type: VT323 (display), IBM Plex Mono (mono/UI accents) and Inter
   (body), linked from `index.html`.
   Mode is `document.documentElement.dataset.mode`, persisted by

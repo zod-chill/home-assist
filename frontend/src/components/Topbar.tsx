@@ -52,7 +52,6 @@ export function Topbar() {
             </svg>
           </span>
           <span className="brand-name">Home Assist</span>
-          <span className="brand-sub">Jared &amp; Jordan</span>
         </div>
         <div className="topbar-spacer" />
         <span className="topbar-date">{TODAY}</span>

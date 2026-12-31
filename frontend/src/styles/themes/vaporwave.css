@@ -60,10 +60,10 @@
   --accent: #c2186e;        /* deepened magenta */
   --accent-deep: #9c1157;
   --accent-tint: #f6d9e8;
-  --jared: #9c4d16;         /* burnt peach */
-  --jared-tint: #f6e0d2;
-  --jordan: #0e6e73;        /* deepened cyan */
-  --jordan-tint: #d2ecee;
+  --person-a: #9c4d16;       /* burnt peach */
+  --person-a-tint: #f6e0d2;
+  --person-b: #0e6e73;       /* deepened cyan */
+  --person-b-tint: #d2ecee;
   --danger: #b3261e;
   --success: #157a4f;
   --success-tint: #d7efe2;
@@ -96,10 +96,10 @@
   --accent: #ff2e97;        /* neon magenta */
   --accent-deep: #ff7ab8;
   --accent-tint: #3d0f2c;
-  --jared: #ffb8a5;         /* peach */
-  --jared-tint: #3d2320;
-  --jordan: #2de2e6;        /* cyan */
-  --jordan-tint: #0e3a3e;
+  --person-a: #ffb8a5;       /* peach */
+  --person-a-tint: #3d2320;
+  --person-b: #2de2e6;       /* cyan */
+  --person-b-tint: #0e3a3e;
   --danger: #ff6b6b;
   --success: #46e08c;
   --success-tint: #0f3323;
@@ -212,11 +212,6 @@ input { font: inherit; }
   font-size: 22px; font-weight: 400;
   letter-spacing: .02em;
 }
-.brand-sub {
-  color: var(--ink-faint); font-size: 11px;
-  font-family: var(--font-mono);
-  text-transform: uppercase; letter-spacing: .18em;
-}
 .topbar-date {
   color: var(--ink-soft); font-size: 12px;
   font-family: var(--font-mono);
@@ -276,7 +271,7 @@ input { font: inherit; }
 .side-card {
   position: relative;
   background: color-mix(in srgb, var(--surface) 74%, transparent);
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(6px);
   border: 1px solid var(--line);
   outline: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
   outline-offset: 3px;
@@ -295,8 +290,8 @@ input { font: inherit; }
   flex: none;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25);
 }
-.avatar.jared { background: var(--jared); }
-.avatar.jordan { background: var(--jordan); }
+.avatar.person-a { background: var(--person-a); }
+.avatar.person-b { background: var(--person-b); }
 .person-role {
   color: var(--ink-faint); font-size: 11px;
   font-family: var(--font-mono);
@@ -470,8 +465,8 @@ input { font: inherit; }
   display: flex; gap: 5px; align-items: baseline;
 }
 .cal-chip .t { font-weight: 500; opacity: .85; flex: none; }
-.cal-chip.jared  { background: var(--jared-tint);  color: var(--jared); }
-.cal-chip.jordan { background: var(--jordan-tint); color: var(--jordan); }
+.cal-chip.person-a  { background: var(--person-a-tint);  color: var(--person-a); }
+.cal-chip.person-b  { background: var(--person-b-tint);  color: var(--person-b); }
 .cal-chip.both   { background: var(--primary-tint); color: var(--primary); }
 .cal-empty { font-size: 11px; color: var(--ink-faint); font-style: italic; }
 .cal-day.out {
@@ -783,6 +778,74 @@ button.cal-chip:focus-visible {
 .ing-row .ing-qty { width: 76px; flex: none; }
 .ing-row .ing-unit { width: 96px; flex: none; }
 
+/* ---------- modal system (calendar create/edit, recipe detail & add) ----------
+   .overlay is the fixed scrim that centers .modal; the recipes add-from-link
+   overlay stays mounted and hides by opacity so its form stays queryable
+   while closed. Geometry was ported from the deleted timber theme. */
+.overlay {
+  position: fixed; inset: 0;
+  background: color-mix(in srgb, var(--vw-void-2) 46%, transparent);
+  backdrop-filter: blur(3px);
+  display: grid; place-items: center;
+  padding: 24px;
+  z-index: 50;
+  animation: overlay-in var(--motion-exit) var(--motion-ease-out);
+}
+.modal {
+  width: min(500px, 100%);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 14px;
+  animation: modal-in var(--motion-state) var(--motion-spring);
+  /* the modal always rides the blurred .overlay scrim, so its own
+     backdrop-filter would blur an already-blurred backdrop for nothing */
+  backdrop-filter: none;
+}
+.modal-title {
+  font-family: var(--font-display);
+  font-size: 22px; font-weight: 400;
+  letter-spacing: .02em;
+  margin: 0;
+}
+.modal-actions {
+  display: flex; align-items: center; gap: 10px;
+  margin-top: 4px;
+}
+.modal-actions-spacer { flex: 1; }
+/* the recipes add-from-link modal stays mounted and hides by opacity, so
+   its form stays queryable while closed; .open fades and rises it in */
+.recipe-add-overlay {
+  animation: none;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-exit) var(--motion-ease-out);
+}
+.recipe-add-overlay.open {
+  animation: overlay-in var(--motion-exit) var(--motion-ease-out);
+  opacity: 1;
+  pointer-events: auto;
+}
+.recipe-add-overlay .modal {
+  animation: none;
+  transform: translateY(10px) scale(.98);
+  transition: transform var(--motion-state) var(--motion-spring);
+}
+.recipe-add-overlay.open .modal {
+  animation: modal-in var(--motion-state) var(--motion-spring);
+  transform: none;
+}
+/* create modal: locked day + time-only picker inside one control row */
+.when-row { display: flex; align-items: center; gap: 10px; }
+.when-day {
+  flex: none;
+  font-size: 13px; font-weight: 600;
+  color: var(--primary-deep);
+  background: var(--primary-tint);
+  border-radius: 999px;
+  padding: 8px 14px;
+}
+.when-row input { flex: 1; min-width: 0; }
+
 /* ---------- recipe detail modal ---------- */
 .recipe-detail-overlay { z-index: 70; }
 .recipe-detail-modal {
@@ -973,7 +1036,7 @@ button.cal-chip:focus-visible {
    icon that brightens on hover. Geometry lives in app.css. */
 .toast {
   background: color-mix(in srgb, var(--surface) 88%, transparent);
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(6px);
   border: 1px solid var(--line);
   border-left: 3px solid var(--ink-faint);
   border-radius: var(--radius-btn);

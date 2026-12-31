@@ -162,7 +162,7 @@ describe('CalendarScreen', () => {
     render(<CalendarScreen />);
     await vi.waitFor(() => {
       const chip = screen.getByText('Water the plants').closest('.cal-chip')!;
-      expect(chip.className).toContain('jared');
+      expect(chip.className).toContain('person-a');
     });
     const chip = screen.getByText('Water the plants').closest('.cal-chip')!;
     expect(chip.querySelector('.t')?.textContent).toBe('6:30p');
